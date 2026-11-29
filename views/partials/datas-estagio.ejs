@@ -1,0 +1,10 @@
+<div class="details-grid spaced">
+  <div>
+    <strong>Início efetivo</strong>
+    <%= formatarInstante(termo.dataInicioEfetivo) %>
+  </div>
+  <div>
+    <strong><%= termo.situacaoEstagio === 'RESCINDIDO' ? 'Rescisão efetiva' : 'Encerramento efetivo' %></strong>
+    <%= formatarInstante(termo.dataEncerramento) %>
+  </div>
+</div>

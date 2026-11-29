@@ -1,0 +1,50 @@
+<%- include('../partials/cabecalho', { titulo: 'Confirme seu e-mail' }) %>
+<%
+  const statusEnvio = usuario.verificacaoEmail?.statusEnvio;
+  const mensagensEnvio = {
+    ENVIADO: 'A mensagem de confirmação foi enviada. Confira também a pasta de spam.',
+    NAO_CONFIGURADO: 'O envio de confirmação ainda não está configurado. Sua conta está criada e continua pendente. Tente novamente mais tarde ou procure a administração.',
+    FALHA: 'Não foi possível enviar a mensagem. Sua conta continua pendente. Você pode solicitar outro link após o intervalo abaixo.',
+    INCERTO: 'Não foi possível confirmar o envio. Verifique sua caixa de entrada antes de solicitar outro link.',
+    ENVIANDO: 'A solicitação de envio está registrada. Confira sua caixa de entrada ou solicite outro link após o intervalo abaixo.'
+  };
+%>
+<section class="section" aria-labelledby="confirmacao-titulo">
+  <div class="container container-narrow">
+    <div class="card form-card email-confirmation-card">
+      <span class="eyebrow">Confirmação de cadastro</span>
+      <h1 id="confirmacao-titulo">Confirme seu e-mail</h1>
+      <p>
+        Abra a mensagem enviada para
+        <strong class="email-address"><%= usuario.email %></strong>
+        e escolha <strong>Confirmar meu e-mail</strong>.
+      </p>
+      <p
+        class="alert <%= ['NAO_CONFIGURADO', 'FALHA', 'INCERTO'].includes(statusEnvio) ? 'aviso' : 'info' %>"
+        role="status"
+      >
+        <%= mensagensEnvio[statusEnvio] || 'Seu e-mail ainda não foi confirmado. Solicite um link para continuar.' %>
+      </p>
+      <% if (aviso) { %>
+        <p class="alert aviso" role="alert"><%= aviso %></p>
+      <% } %>
+      <p>Até a confirmação, seu acesso fica limitado a esta etapa. Seus dados de cadastro permanecem salvos.</p>
+      <p class="help">A confirmação do e-mail não substitui a aprovação da empresa ou a validação da matrícula pela instituição.</p>
+      <form method="post" action="/confirmar-email/reenviar" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="btn" type="submit" data-reenvio-espera="<%= espera %>">
+          Reenviar confirmação
+        </button>
+        <p class="help" data-reenvio-texto aria-live="polite">
+          <%= espera ? 'Um novo link poderá ser solicitado em ' + espera + ' segundos.' : 'O novo envio substitui o link anterior.' %>
+        </p>
+      </form>
+      <p><a class="btn btn-secondary" href="/confirmar-email">Já confirmei, continuar</a></p>
+      <form action="/logout" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="link-button" type="submit">Sair da conta</button>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('../partials/rodape') %>

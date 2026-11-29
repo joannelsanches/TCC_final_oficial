@@ -1,0 +1,150 @@
+<%- include('../partials/cabecalho', { titulo: 'Termos e documentos' }) %>
+<%
+  const conferenciasTermo = [
+    ['compatibilidadeCursoPpc', 'Atividades compatíveis com curso e PPC'],
+    ['jornadaHorarioEscolar', 'Jornada compatível com horário escolar'],
+    ['supervisorApto', 'Supervisor apto e dentro do limite'],
+    ['instalacoesAvaliadas', 'Instalações avaliadas'],
+    ['recessoPrevisto', 'Recesso proporcional previsto no TCE, remunerado quando houver bolsa'],
+    ['requisitosAcademicosPpc', 'Requisitos acadêmicos e PPC conferidos'],
+    ['calendarioConferido', 'Datas e calendário do campus conferidos'],
+    ['frequenciaRendimento', 'Matrícula, frequência e rendimento conferidos; na renovação, aprovação mínima de 60%'],
+    ['restricoesMenor', 'Atividades vedadas a menores e segurança conferidas, quando aplicável'],
+    ['periodoSemAulas', 'Se houver 40h: PPC permite e período não tem aulas presenciais']
+  ];
+%>
+<section class="section">
+  <div class="container container-wide">
+    <div class="page-header page-header-left">
+      <span class="eyebrow">Validação institucional</span>
+      <h1>Termos e documentos</h1>
+      <p class="muted">A análise de cada documento, a aprovação do termo e o início do estágio são registros distintos.</p>
+    </div>
+
+    <div class="stack">
+      <% termos.forEach(termo => {
+        const termoAberto = String(termoExpandido || '') === String(termo._id);
+        const dadosAcao = termoAberto ? valores : {};
+        const pendentes = montarChecklistDocumentos(termo).filter(item => item.obrigatorio && item.status !== 'APROVADO').length;
+        const resumoPendencias = pendenciaSeguro(termo) || (pendentes === 1 ? '1 documento obrigatório pendente' : pendentes ? pendentes + ' documentos obrigatórios pendentes' : 'Documentos obrigatórios aprovados');
+      %>
+        <details
+          class="card term-card term-collapse"
+          id="termo-<%= termo._id %>"
+          <%= termoAberto ? 'open' : '' %>
+        >
+          <summary class="term-summary">
+            <span class="term-summary-main">
+              <strong><%= formatarNomeProprio(termo.estudante?.usuario?.nome) %></strong>
+              <span><%= termo.candidatura?.vaga?.titulo || 'Vaga não informada' %> · <%= formatarNomeProprio(termo.empresa?.nomeFantasia || termo.empresa?.razaoSocial) %></span>
+            </span>
+            <span class="status-group">
+              <span class="badge"><%= termo.modalidade?.replaceAll('_', ' ') %></span>
+              <span class="badge <%= termo.status.toLowerCase() %>"><%= termo.status.replaceAll('_', ' ') %></span>
+              <span class="badge"><%= termo.situacaoEstagio?.replaceAll('_', ' ') %></span>
+            </span>
+            <span class="term-summary-pending"><%= resumoPendencias %></span>
+            <span class="details-action">
+              <span class="details-closed">Ver detalhes</span>
+              <span class="details-open">Recolher detalhes</span>
+            </span>
+          </summary>
+          <div class="term-body">
+            <%- include('../partials/erro-termo', { termo }) %>
+            <% if (['RASCUNHO', 'AGUARDANDO_ASSINATURAS'].includes(termo.status)) { %>
+              <div class="alert aviso"><strong>Rascunho:</strong> ainda não é um documento definitivo e não está pronto para aprovação.</div>
+            <% } %>
+            <%- include('../partials/justificativa-termo', { termo }) %>
+            <%- include('../partials/linha-tempo-estagio', { candidatura: termo.candidatura, termo }) %>
+            <%- include('../partials/datas-estagio', { termo }) %>
+
+            <div class="details-grid">
+              <div><strong>Curso / matrícula</strong><%= termo.curso?.nome || '—' %> · <%= termo.matricula || '—' %></div>
+              <div><strong>Orientador</strong><%= formatarNomeProprio(termo.professorOrientador?.nome || '—') %></div>
+              <div><strong>Supervisor</strong><%= formatarNomeProprio(termo.supervisorEmpresa?.nome || '—') %></div>
+              <div><strong>Período</strong><%= formatarData(termo.periodo?.inicio) %> a <%= formatarData(termo.periodo?.fim) %></div>
+              <div><strong>Jornada</strong><%= termo.jornada?.cargaDiaria || '—' %>h/dia · <%= termo.jornada?.cargaSemanal || '—' %>h/semana</div>
+            </div>
+            <p><strong>Plano de atividades:</strong> <%= termo.planoAtividades %></p>
+            <%- include('../partials/seguro-termo', { termo }) %>
+            <% if (termo.status === 'APROVADO' && ['NAO_INICIADO', 'EM_ANDAMENTO'].includes(termo.situacaoEstagio) && podeGerenciarExclusoes) { %>
+              <%- include('../partials/aditivo-termo', { termo }) %>
+            <% } %>
+            <h3>Checklist documental</h3>
+            <%- include('../partials/checklist-documentos', { termo, modo: 'admin' }) %>
+            <%- include('../partials/enviar-documento-termo', { termo }) %>
+
+            <% if (termo.status === 'PENDENTE') { %>
+              <form method="post" action="/termos/<%= termo._id %>/analisar" class="form-grid term-review">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <div class="field full">
+                  <label for="justificativa-<%= termo._id %>">Justificativa (obrigatória ao reprovar)</label>
+                  <textarea id="justificativa-<%= termo._id %>" name="justificativa"><%= formularioAtivo === 'analisar' && termoAberto ? dadosAcao.justificativa || '' : termo.justificativa || '' %></textarea>
+                </div>
+                <fieldset class="field full">
+                  <legend>Conferências institucionais</legend>
+                  <div class="check-grid">
+                    <% conferenciasTermo.forEach(([nome, rotulo]) => { %>
+                      <label class="check-card">
+                        <input
+                          type="checkbox"
+                          name="<%= nome %>"
+                          <%= formularioAtivo === 'analisar' && dadosAcao[nome] === 'on' ? 'checked' : '' %>
+                        />
+                        <span><%= rotulo %><%= nome === 'requisitosAcademicosPpc' ? ': ' + (termo.curso?.regrasEstagio?.preRequisitoObrigatorio || 'Consultar o PPC da turma') : '' %></span>
+                      </label>
+                    <% }) %>
+                  </div>
+                </fieldset>
+                <div class="field full form-actions">
+                  <button class="btn" name="decisao" value="aprovar">Aprovar termo</button>
+                  <button class="btn btn-danger" name="decisao" value="reprovar" formnovalidate>Reprovar termo</button>
+                </div>
+              </form>
+            <% } %>
+
+            <% if (termo.status === 'APROVADO' && termo.situacaoEstagio === 'NAO_INICIADO') { %>
+              <form method="post" action="/termos/<%= termo._id %>/iniciar" data-confirmar="Registrar o início do estágio?" class="separate-action">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button class="btn">Registrar início</button>
+              </form>
+            <% } %>
+            <% if (termo.status === 'APROVADO' && termo.situacaoEstagio === 'EM_ANDAMENTO') { %>
+              <div class="actions">
+                <form method="post" action="/termos/<%= termo._id %>/encerrar" data-confirmar="Registrar o encerramento após conferir os documentos finais?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <label for="horas-cumpridas-<%= termo._id %>">Horas cumpridas</label>
+                  <input
+                    id="horas-cumpridas-<%= termo._id %>"
+                    name="cargaHorariaCumprida"
+                    value="<%= formularioAtivo === 'encerrar' ? dadosAcao.cargaHorariaCumprida || '' : '' %>"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    <%= termo.modalidade === 'OBRIGATORIO' ? 'required' : '' %>
+                  />
+                  <button class="btn">Encerrar estágio</button>
+                </form>
+                <form method="post" action="/termos/<%= termo._id %>/rescindir" class="rescind-form" data-confirmar="Registrar a rescisão do estágio?">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <label for="rescisao-<%= termo._id %>">Motivo da rescisão *</label>
+                  <input
+                    id="rescisao-<%= termo._id %>"
+                    name="justificativa"
+                    value="<%= formularioAtivo === 'rescindir' ? dadosAcao.justificativa || '' : '' %>"
+                    required
+                  />
+                  <button class="btn btn-danger">Registrar rescisão</button>
+                </form>
+              </div>
+            <% } %>
+          </div>
+        </details>
+      <% }) %>
+    </div>
+    <% if (!termos.length) { %>
+      <div class="empty">Nenhum termo solicitado.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/rodape') %>

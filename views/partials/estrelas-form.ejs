@@ -1,0 +1,23 @@
+<%
+  const notaAnterior = Number(String(valores?.nota || '').replace(',', '.')) || 0;
+  const erroNota = erros?.nota || '';
+  const textoNota = valor => Number(valor).toLocaleString('pt-BR') + ' de 5 estrelas';
+%>
+<fieldset class="field full rating <%= erroNota ? 'field-invalid' : '' %>" data-rating aria-describedby="nota-texto-<%= identificador %><%= erroNota ? ' nota-erro-' + identificador : '' %>">
+  <legend>Nota *</legend>
+  <div class="rating-options">
+    <% for (let estrela = 1; estrela <= 5; estrela++) { %>
+      <span class="rating-star" data-star="<%= estrela %>">
+        <span class="star-symbol" aria-hidden="true"><span class="star-base">★</span><span class="star-fill" style="width: <%= Math.max(0, Math.min(1, notaAnterior - estrela + 1)) * 100 %>%">★</span></span>
+        <% [estrela - 0.5, estrela].forEach((nota, metade) => { %>
+          <input class="sr-only" type="radio" id="nota-<%= identificador %>-<%= nota * 2 %>" name="nota" value="<%= nota %>" <%= notaAnterior === nota ? 'checked' : '' %> required />
+          <label class="rating-half rating-half-<%= metade %>" for="nota-<%= identificador %>-<%= nota * 2 %>" data-value="<%= nota %>" title="<%= textoNota(nota) %>">
+            <span class="sr-only"><%= textoNota(nota) %></span>
+          </label>
+        <% }) %>
+      </span>
+    <% } %>
+  </div>
+  <p class="rating-text" id="nota-texto-<%= identificador %>" aria-live="polite"><%= notaAnterior ? textoNota(notaAnterior) : 'Nenhuma nota selecionada' %></p>
+  <% if (erroNota) { %><small class="field-error" id="nota-erro-<%= identificador %>"><%= erroNota %></small><% } %>
+</fieldset>

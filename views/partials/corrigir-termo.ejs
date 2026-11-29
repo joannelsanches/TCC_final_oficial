@@ -1,0 +1,17 @@
+<% const corrigindo = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'corrigir'; %>
+<details class="subform-panel" <%= corrigindo ? 'open' : '' %>>
+  <summary>Corrigir orientador do rascunho</summary>
+  <p class="help">A correção exige novo TCE assinado. O seguro, a apólice e as versões anteriores serão preservados.</p>
+  <form method="post" action="/termos/<%= termo._id %>/corrigir" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <div class="field">
+      <label for="orientador-nome-<%= termo._id %>">Orientador *</label>
+      <input id="orientador-nome-<%= termo._id %>" name="orientadorNome" value="<%= corrigindo ? valores.orientadorNome : termo.professorOrientador?.nome || '' %>" required />
+    </div>
+    <div class="field">
+      <label for="orientador-email-<%= termo._id %>">E-mail do orientador *</label>
+      <input id="orientador-email-<%= termo._id %>" name="orientadorEmail" type="email" value="<%= corrigindo ? valores.orientadorEmail : termo.professorOrientador?.email || '' %>" required />
+    </div>
+    <div class="field full"><button class="btn btn-secondary">Salvar orientador</button></div>
+  </form>
+</details>

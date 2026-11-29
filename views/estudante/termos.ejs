@@ -1,0 +1,268 @@
+<%- include('../partials/cabecalho', { titulo: 'Termos de compromisso' }) %>
+<% const dataInput = (data) => data ? new Date(data).toISOString().slice(0, 10) : ''; %>
+
+<section class="section">
+  <div class="container">
+    <div class="page-header page-header-left">
+      <span class="eyebrow">Formalização do estágio</span>
+      <h1>Termos de compromisso</h1>
+      <p class="muted">
+        O registro inicial é um rascunho. O TCE só é aprovado após assinaturas, documentos e análise
+        institucional.
+      </p>
+    </div>
+    <% if (!termoExpandido && erros?.geral) { %>
+    <div class="alert erro" role="alert"><%= erros.geral %></div>
+    <% } %>
+
+    <% if (selecionadas.length) { const dadosCriacao = termoExpandido ? {} : valores; const errosCriacao = termoExpandido ? {} : erros; %>
+    <details class="card form-card term-create" open>
+      <summary><strong>Criar rascunho de termo</strong></summary>
+      <form method="post" action="/termos" class="form-grid spaced">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+        <div class="field full <%= errosCriacao?.candidatura ? 'field-invalid' : '' %>">
+          <label for="candidatura">Candidatura selecionada *</label
+          ><select
+            id="candidatura"
+            name="candidatura"
+            required
+            aria-invalid="<%= errosCriacao?.candidatura ? 'true' : 'false' %>"
+          >
+            <% selecionadas.forEach(candidatura => { %>
+            <option value="<%= candidatura._id %>" <%= String(dadosCriacao?.candidatura || '') === String(candidatura._id) ? 'selected' : '' %>>
+              <%= candidatura.vaga.titulo %> — <%= formatarNomeProprio(candidatura.vaga.empresa?.nomeFantasia) %>
+            </option>
+            <% }) %></select
+          ><% if (errosCriacao?.candidatura) { %><small class="field-error"><%= errosCriacao.candidatura %></small
+          ><% } %>
+        </div>
+        <div class="field full form-section-title"><h3>Professor orientador</h3></div>
+        <div class="field <%= errosCriacao?.orientadorNome ? 'field-invalid' : '' %>">
+          <label>Nome *</label>
+          <input
+            name="orientadorNome"
+            value="<%= dadosCriacao?.orientadorNome || '' %>"
+            required
+            aria-invalid="<%= errosCriacao?.orientadorNome ? 'true' : 'false' %>"
+          /><% if (errosCriacao?.orientadorNome) { %><small class="field-error"><%= errosCriacao.orientadorNome %></small
+          ><% } %>
+        </div>
+        <div class="field <%= errosCriacao?.orientadorEmail ? 'field-invalid' : '' %>">
+          <label>E-mail *</label>
+          <input
+            name="orientadorEmail"
+            type="email"
+            value="<%= dadosCriacao?.orientadorEmail || '' %>"
+            required
+            aria-invalid="<%= errosCriacao?.orientadorEmail ? 'true' : 'false' %>"
+          /><% if (errosCriacao?.orientadorEmail) { %><small class="field-error"><%= errosCriacao.orientadorEmail %></small
+          ><% } %>
+        </div>
+        <div class="field">
+          <label>Cargo</label><input name="orientadorCargo" value="<%= dadosCriacao?.orientadorCargo || '' %>" />
+        </div>
+        <div class="field">
+          <label>Formação</label><input name="orientadorFormacao" value="<%= dadosCriacao?.orientadorFormacao || '' %>" />
+        </div>
+        <div class="field">
+          <label>Telefone</label><input name="orientadorTelefone" value="<%= dadosCriacao?.orientadorTelefone || '' %>" />
+        </div>
+        <div class="field full form-section-title"><h3>Seguro contra acidentes pessoais</h3></div>
+        <div class="field <%= errosCriacao?.seguroResponsavel ? 'field-invalid' : '' %>">
+          <label>Responsável *</label
+          ><select name="seguroResponsavel" required>
+            <option value="CONCEDENTE" <%= dadosCriacao?.seguroResponsavel === 'CONCEDENTE' ? 'selected' : '' %>>Empresa concedente</option>
+            <option value="INSTITUICAO" <%= dadosCriacao?.seguroResponsavel === 'INSTITUICAO' ? 'selected' : '' %>>
+              Instituição de ensino (obrigatório sem remuneração)
+            </option></select
+          ><% if (errosCriacao?.seguroResponsavel) { %><small class="field-error"><%= errosCriacao.seguroResponsavel %></small
+          ><% } %>
+        </div>
+        <p class="field full help">O responsável preenche os dados da seguradora e anexa a apólice depois que este rascunho for criado. Você poderá acompanhar a pendência neste termo.</p>
+        <div class="field full form-section-title">
+          <h3>Representante legal</h3>
+          <small class="help"
+            >Preencha somente quando o estudante for menor de 18 anos na assinatura dos
+            documentos.</small
+          >
+        </div>
+        <div class="field <%= errosCriacao?.representanteLegalNome ? 'field-invalid' : '' %>">
+          <label>Nome</label>
+          <input
+            name="representanteLegalNome"
+            value="<%= dadosCriacao?.representanteLegalNome || '' %>"
+          /><% if (errosCriacao?.representanteLegalNome) { %><small class="field-error"><%= errosCriacao.representanteLegalNome %></small
+          ><% } %>
+        </div>
+        <div class="field <%= errosCriacao?.representanteLegalCpf ? 'field-invalid' : '' %>">
+          <label>CPF</label>
+          <input
+            name="representanteLegalCpf"
+            inputmode="numeric"
+            value="<%= dadosCriacao?.representanteLegalCpf || '' %>"
+          /><% if (errosCriacao?.representanteLegalCpf) { %><small class="field-error"><%= errosCriacao.representanteLegalCpf %></small
+          ><% } %>
+        </div>
+        <div class="field full"><button class="btn">Criar rascunho</button></div>
+      </form>
+    </details>
+    <% } %>
+
+    <div class="stack spaced">
+      <% termos.forEach(termo => { const assinatura = (papel) => termo.assinaturas?.find(item => item.papel === papel) || {}; const valorTce = (campo, padrao) => String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'tce-assinado' ? valores[campo] ?? padrao : padrao; %>
+      <article class="card term-card" id="termo-<%= termo._id %>">
+        <div class="section-heading">
+          <div>
+            <span class="tag"><%= termo.modalidade?.replaceAll('_', ' ') || 'ESTÁGIO' %></span>
+            <h2><%= termo.candidatura?.vaga?.titulo %></h2>
+            <p class="muted">Criado em <%= formatarData(termo.dataSolicitacao) %> · estágio <%= termo.situacaoEstagio?.replaceAll('_', ' ') %></p>
+          </div>
+          <span class="badge <%= termo.status.toLowerCase() %>"><%= termo.status.replaceAll('_', ' ') %></span>
+        </div>
+
+        <% if (['RASCUNHO','AGUARDANDO_ASSINATURAS'].includes(termo.status)) { %>
+        <div class="alert aviso">
+          <strong>Rascunho — ainda não é documento definitivo.</strong> Complete os arquivos e
+          signatários antes de enviar para análise.
+        </div>
+        <% } %>
+        <%- include('../partials/erro-termo', { termo }) %>
+        <%- include('../partials/justificativa-termo', { termo }) %>
+
+        <%- include('../partials/linha-tempo-estagio', { candidatura: termo.candidatura, termo }) %>
+        <%- include('../partials/datas-estagio', { termo }) %>
+
+        <div class="details-grid">
+          <div><strong>Orientador</strong><%= formatarNomeProprio(termo.professorOrientador?.nome || '—') %></div>
+          <div><strong>Supervisor</strong><%= formatarNomeProprio(termo.supervisorEmpresa?.nome || '—') %></div>
+          <div><strong>Período</strong><%= formatarData(termo.periodo?.inicio) %> a <%= formatarData(termo.periodo?.fim) %></div>
+          <div>
+            <strong>Jornada</strong><%= termo.jornada?.cargaDiaria || '—' %>h/dia · <%= termo.jornada?.cargaSemanal || '—' %>h/semana
+          </div>
+          <div><strong>Seguro</strong><%= termo.seguro?.seguradora || '—' %> · <%= termo.seguro?.numeroApolice || '—' %></div>
+          <div>
+            <strong><%= ['ENCERRADO', 'RESCINDIDO'].includes(termo.situacaoEstagio) ? 'Prazo do relatório (histórico)' : 'Próximo relatório' %></strong>
+            <%= termo.proximoRelatorio ? formatarData(termo.proximoRelatorio) : 'Ainda não definido' %>
+          </div>
+        </div>
+        <% if (['RASCUNHO','AGUARDANDO_ASSINATURAS','REPROVADO'].includes(termo.status)) { %><%- include('../partials/corrigir-termo', { termo }) %><% } %>
+        <p><strong>Plano de atividades:</strong> <%= termo.planoAtividades %></p>
+
+        <%- include('../partials/seguro-termo', { termo }) %>
+        <h3>Checklist documental</h3>
+        <%- include('../partials/checklist-documentos', { termo, modo: 'estudante' }) %>
+
+        <% if (['RASCUNHO','AGUARDANDO_ASSINATURAS','REPROVADO'].includes(termo.status)) { %>
+        <details class="subform-panel" <%= !termo.tceAssinado?.caminho || (String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'tce-assinado') ? 'open' : '' %>>
+          <summary><strong><%= termo.tceAssinado?.caminho ? 'Substituir TCE assinado ou atualizar signatários' : 'Enviar o PDF real do TCE assinado' %></strong></summary>
+          <p class="help">
+            O StartIF não assina digitalmente. Anexe aqui o documento assinado fora do sistema ou
+            pela plataforma oficial.
+          </p>
+          <form
+            method="post"
+            action="/termos/<%= termo._id %>/tce-assinado"
+            enctype="multipart/form-data"
+            class="form-grid"
+          >
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
+            <div class="field full">
+              <label>TCE assinado em PDF *</label>
+              <input type="file" name="tceAssinado" accept="application/pdf,.pdf" required />
+            </div>
+            <div class="field full form-section-title"><h4>Assinaturas registradas</h4></div>
+            <div class="field">
+              <label>Estudante *</label>
+              <input name="assinaturaEstudanteNome" value="<%= valorTce('assinaturaEstudanteNome', assinatura('ESTUDANTE').nome || '') %>" required />
+            </div>
+            <div class="field">
+              <label>Data *</label>
+              <input
+                name="assinaturaEstudanteData"
+                type="date"
+                value="<%= valorTce('assinaturaEstudanteData', dataInput(assinatura('ESTUDANTE').dataAssinatura)) %>"
+                required
+              />
+            </div>
+            <div class="field">
+              <label>Representante da empresa *</label>
+              <input name="assinaturaEmpresaNome" value="<%= valorTce('assinaturaEmpresaNome', assinatura('EMPRESA').nome || '') %>" required />
+            </div>
+            <div class="field">
+              <label>Data *</label>
+              <input
+                name="assinaturaEmpresaData"
+                type="date"
+                value="<%= valorTce('assinaturaEmpresaData', dataInput(assinatura('EMPRESA').dataAssinatura)) %>"
+                required
+              />
+            </div>
+            <div class="field">
+              <label>Função na empresa</label>
+              <input name="assinaturaEmpresaFuncao" value="<%= valorTce('assinaturaEmpresaFuncao', assinatura('EMPRESA').funcao || '') %>" />
+            </div>
+            <div class="field">
+              <label>Representante da instituição *</label>
+              <input name="assinaturaInstituicaoNome" value="<%= valorTce('assinaturaInstituicaoNome', assinatura('INSTITUICAO').nome || '') %>" required />
+            </div>
+            <div class="field">
+              <label>Data *</label>
+              <input
+                name="assinaturaInstituicaoData"
+                type="date"
+                value="<%= valorTce('assinaturaInstituicaoData', dataInput(assinatura('INSTITUICAO').dataAssinatura)) %>"
+                required
+              />
+            </div>
+            <div class="field">
+              <label>Função na instituição</label>
+              <input name="assinaturaInstituicaoFuncao" value="<%= valorTce('assinaturaInstituicaoFuncao', assinatura('INSTITUICAO').funcao || '') %>" />
+            </div>
+            <% if (termo.representanteLegal?.nome) { %>
+            <div class="field">
+              <label>Responsável legal *</label>
+              <input name="assinaturaResponsavelNome" value="<%= assinatura('RESPONSAVEL_LEGAL').nome || termo.representanteLegal.nome %>" required />
+            </div>
+            <div class="field">
+              <label>Data *</label>
+              <input
+                name="assinaturaResponsavelData"
+                type="date"
+                value="<%= valorTce('assinaturaResponsavelData', dataInput(assinatura('RESPONSAVEL_LEGAL').dataAssinatura)) %>"
+                required
+              />
+            </div>
+            <% } %>
+            <div class="field full">
+              <button class="btn btn-secondary">Salvar TCE e assinaturas</button>
+            </div>
+          </form>
+        </details>
+
+
+
+        <form
+          method="post"
+          action="/termos/<%= termo._id %>/enviar-analise"
+          data-confirmar="Enviar o TCE e o checklist para análise institucional?"
+          class="separate-action"
+        >
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" /><button class="btn">
+            Enviar para análise
+          </button>
+        </form>
+        <% } %>
+        <%- include('../partials/enviar-documento-termo', { termo }) %>
+      </article>
+      <% }) %>
+    </div>
+
+    <% if (!termos.length && !selecionadas.length) { %>
+    <div class="empty">
+      Quando uma candidatura for selecionada, você poderá iniciar o termo aqui.
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/rodape') %>

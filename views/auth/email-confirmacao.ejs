@@ -1,0 +1,47 @@
+<%- include('../partials/cabecalho', { titulo: 'Confirmar e-mail' }) %>
+<%
+  const mensagensToken = {
+    INVALIDO: 'Este link é inválido ou foi substituído por uma nova solicitação. Solicite outro link de confirmação.',
+    EXPIRADO: 'Este link expirou. Sua conta permanece criada. Entre e solicite um novo link.',
+    UTILIZADO: 'Este link já foi utilizado. Entre na sua conta para continuar.',
+    OUTRA_CONTA: 'Você está conectado em outra conta. Saia dela e abra novamente o link recebido por e-mail.'
+  };
+%>
+<section class="section" aria-labelledby="validar-email-titulo">
+  <div class="container container-narrow">
+    <div class="card form-card email-confirmation-card">
+      <h1 id="validar-email-titulo">Confirmar e-mail</h1>
+      <% if (estado === 'FORMULARIO') { %>
+        <p>Confirme o endereço de e-mail usado no seu cadastro StartIF.</p>
+        <p class="help">Se estiver conectado nesta conta, seu acesso será liberado. Caso contrário, entre depois de confirmar.</p>
+        <form method="post" action="/confirmar-email/validar" class="stack" data-confirmacao-email>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="token" value="" />
+          <button class="btn" type="submit" disabled>Confirmar meu e-mail</button>
+          <p class="help" data-confirmacao-status role="status">Verificando o link recebido…</p>
+        </form>
+        <noscript>
+          <p class="alert aviso">
+            Ative o JavaScript do navegador para abrir o link de confirmação e carregue
+            novamente o endereço recebido no e-mail.
+          </p>
+        </noscript>
+        <script src="/js/confirmacao-email.js"></script>
+      <% } else { %>
+        <p class="alert aviso" role="alert"><%= mensagensToken[estado] || mensagensToken.INVALIDO %></p>
+      <% } %>
+      <% if (usuarioLogado) { %>
+        <% if (estado !== 'OUTRA_CONTA') { %>
+          <p><a href="/confirmar-email" class="btn btn-secondary">Voltar à minha conta</a></p>
+        <% } %>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button class="link-button" type="submit">Sair da conta</button>
+        </form>
+      <% } else { %>
+        <p><a href="/login" class="btn btn-secondary">Ir para o login</a></p>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include('../partials/rodape', { semServicosExternos: true }) %>

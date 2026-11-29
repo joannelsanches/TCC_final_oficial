@@ -1,0 +1,30 @@
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <strong>StartIF</strong>
+      <br>
+      <small>Oportunidades de estágio em um só lugar.</small>
+    </div>
+    <div>
+      <small>Projeto acadêmico — IFSul Campus Bagé</small>
+      <% if (typeof semServicosExternos === 'undefined' || !semServicosExternos) { %>
+      <p class="help footer-accessibility">
+        Tradução para Libras pelo botão oficial do
+        <a href="https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/vlibras">VLibras</a>.
+        A ferramenta requer conexão com a internet.
+      </p>
+      <% } %>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+<% if (typeof semServicosExternos === 'undefined' || !semServicosExternos) { %>
+<script src="/js/acessibilidade.js" defer></script>
+<script src="https://vlibras.gov.br/app/vlibras-plugin.js" async></script>
+<% } %>
+
+</body>
+</html>

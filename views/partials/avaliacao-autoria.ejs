@@ -1,0 +1,7 @@
+<p class="muted"><%= a.tipo === 'AVALIACAO_ESTUDANTE' ? 'Avaliação da experiência pelo estudante' : 'Avaliação de desempenho pela empresa' %></p>
+<% if (a.updatedAt && new Date(a.updatedAt) > new Date(a.createdAt || a.data)) { %>
+  <p class="help">Atualizada em <%= formatarInstante(a.updatedAt) %>.</p>
+<% } %>
+<% if (String(a.autor?._id || a.autor) === String(usuarioLogado?.id) && ['ESTUDANTE', 'EMPRESA'].includes(usuarioLogado?.tipo)) { %>
+  <p><a class="btn btn-secondary" href="/avaliacoes/<%= a._id %>/editar">Editar avaliação</a></p>
+<% } %>

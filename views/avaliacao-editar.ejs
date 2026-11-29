@@ -1,0 +1,24 @@
+<%- include('partials/cabecalho', { titulo: 'Editar avaliação' }) %>
+<section class="section">
+  <div class="container container-narrow">
+    <div class="page-header">
+      <h1>Editar avaliação</h1>
+      <p class="muted"><%= avaliacao.vaga?.titulo || 'Estágio avaliado' %>. Atualize a nota e o comentário da sua avaliação.</p>
+    </div>
+    <div class="card form-card">
+      <% if (erros?.geral) { %><p class="alert erro" role="alert"><%= erros.geral %></p><% } %>
+      <form method="post" action="/avaliacoes/<%= avaliacao._id %>/editar" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <%- include('partials/estrelas-form', { identificador: 'editar-' + avaliacao._id }) %>
+        <div class="field full <%= erros?.comentario ? 'field-invalid' : '' %>">
+          <label for="avaliacao-comentario">Comentário *</label>
+          <textarea id="avaliacao-comentario" name="comentario" required aria-invalid="<%= erros?.comentario ? 'true' : 'false' %>"><%= valores.comentario || '' %></textarea>
+          <% if (erros?.comentario) { %><small class="field-error"><%= erros.comentario %></small><% } %>
+        </div>
+        <p class="field full help">A data original e o estágio avaliado serão preservados. Registrada em <%= formatarInstante(avaliacao.data) %>.</p>
+        <div class="field full form-actions"><button class="btn">Salvar avaliação</button><a href="/avaliacoes" class="btn btn-secondary">Cancelar</a></div>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('partials/rodape') %>

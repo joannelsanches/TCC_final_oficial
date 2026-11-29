@@ -1,0 +1,78 @@
+<% const itensChecklist = montarChecklistDocumentos(termo); %>
+<div class="document-checklist" aria-label="Checklist de documentos do estágio">
+  <% itensChecklist.forEach(item => {
+    const documento = item.documento;
+    const docId = documento?._id || item.tipo;
+    const erroNoDocumento = String(termoExpandido || '') === String(termo._id) && String(formularioAtivo) === String(docId);
+    const versoes = (termo.documentos || []).filter(d => d.tipo === item.tipo && String(d._id) !== String(docId));
+    const podeReenviar = documento?.status === 'REJEITADO' && tiposDocumentoParaEnvio(termo, { incluirApolice: false }).includes(item.tipo);
+  %>
+    <details class="document-item document-panel status-<%= item.status.toLowerCase() %>" id="documento-<%= termo._id %>-<%= docId %>" <%= erroNoDocumento ? 'open' : '' %>>
+      <summary class="document-title">
+        <strong><%= item.nome %></strong>
+        <% if (item.nome !== rotulosDocumentos[item.tipo]) { %><span class="document-requirement">Tipo: <%= rotulosDocumentos[item.tipo] || item.tipo.replaceAll('_', ' ') %></span><% } %>
+        <span class="badge <%= item.status.toLowerCase() %>"><%= item.status.replaceAll('_', ' ') %></span>
+        <span class="document-requirement"><%= item.obrigatorio ? 'Obrigatório' : 'Complementar' %></span>
+      </summary>
+      <div class="document-info">
+        <% if (item.especial && item.arquivo?.caminho) { %>
+          <p><a href="/termos/<%= termo._id %>/tce-assinado?visualizar=1" target="_blank" rel="noopener">Visualizar TCE assinado</a> · <a href="/termos/<%= termo._id %>/tce-assinado">Baixar PDF</a></p>
+          <p class="muted">Enviado por <%= item.arquivo.enviadoPor?.nome || 'Autor não registrado (documento anterior)' %><%= item.arquivo.perfilEnvio ? ' · ' + item.arquivo.perfilEnvio.toLowerCase() : '' %>, em <%= formatarInstante(item.arquivo.dataEnvio) %>.</p>
+        <% } else if (documento?.caminho) { %>
+          <p><a href="/termos/documentos/<%= documento._id %>?visualizar=1" target="_blank" rel="noopener">Visualizar PDF</a> · <a href="/termos/documentos/<%= documento._id %>">Baixar <%= documento.nomeOriginal || 'documento' %></a></p>
+          <p class="muted">Enviado por <%= documento.enviadoPor?.nome || 'Autor não registrado (documento anterior)' %><%= documento.perfilEnvio ? ' · ' + documento.perfilEnvio.toLowerCase() : '' %>, em <%= formatarInstante(documento.dataEnvio) %>.</p>
+          <% if (documento.dataAnalise) { %>
+            <p class="muted">Analisado por <%= documento.analisadoPor?.nome || 'Administração' %>, em <%= formatarInstante(documento.dataAnalise) %>.</p>
+          <% } %>
+        <% } else { %>
+          <p class="muted">Arquivo ainda não enviado.</p>
+        <% } %>
+        <% if (documento?.motivoRejeicao) { %>
+          <p class="field-error"><strong>Motivo da rejeição:</strong> <%= documento.motivoRejeicao %></p>
+        <% } %>
+        <% if (podeReenviar) { %>
+          <form method="post" action="/termos/<%= termo._id %>/documentos" enctype="multipart/form-data" class="form-grid">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <input type="hidden" name="tipoDocumento" value="<%= documento.tipo %>" />
+            <input type="hidden" name="nomeDocumento" value="<%= documento.nome || item.nome %>" />
+            <div class="field full">
+              <label for="substituir-<%= documento._id %>">PDF corrigido *</label>
+              <input id="substituir-<%= documento._id %>" type="file" name="documento" accept="application/pdf,.pdf" required />
+              <small class="help">Até <%= limitePdfMb %> MB. A substituição exige nova análise; o original será preservado.</small>
+            </div>
+            <div class="field full"><button class="btn btn-secondary">Reenviar documento corrigido</button></div>
+          </form>
+        <% } else if (documento?.status === 'REJEITADO' && item.tipo === 'APOLICE_SEGURO') { %>
+          <p class="help"><%= podePreencherSeguro(termo) ? 'Corrija os dados e anexe a nova apólice no formulário de seguro deste termo.' : 'A correção da apólice cabe ao responsável pelo seguro.' %></p>
+        <% } %>
+        <% if (modo === 'admin' && documento?.caminho && ['PENDENTE', 'APROVADO'].includes(termo.status) && !['ENCERRADO', 'RESCINDIDO'].includes(termo.situacaoEstagio)) { %>
+          <form method="post" action="/termos/<%= termo._id %>/documentos/<%= documento._id %>/validar" class="form-grid document-review">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <div class="field full">
+              <label for="rejeicao-<%= documento._id %>">Justificativa (obrigatória ao rejeitar)</label>
+              <textarea id="rejeicao-<%= documento._id %>" name="motivoRejeicao"><%= erroNoDocumento ? valores.motivoRejeicao || '' : documento.motivoRejeicao || '' %></textarea>
+            </div>
+            <div class="field full form-actions">
+              <button class="btn btn-secondary" name="decisao" value="aprovar">Aprovar documento</button>
+              <button class="btn btn-danger" name="decisao" value="reprovar">Rejeitar documento</button>
+            </div>
+          </form>
+        <% } %>
+        <% if (versoes.length) { %>
+          <details class="subform-panel document-history">
+            <summary>Versões anteriores (<%= versoes.length %>)</summary>
+            <p class="help">Somente a versão atual conta para aprovação, início e encerramento.</p>
+            <% versoes.forEach(versao => { %>
+              <article class="history-entry">
+                <p><a href="/termos/documentos/<%= versao._id %>" ><%= versao.nomeOriginal || versao.nome || 'PDF anterior' %></a> · <%= versao.status || (versao.validado ? 'APROVADO' : 'ENVIADO') %></p>
+                <p class="muted"><%= versao.enviadoPor?.nome || 'Autor não registrado' %> · <%= versao.perfilEnvio || 'Perfil não registrado' %> · <%= formatarInstante(versao.dataEnvio) %></p>
+                <% if (versao.motivoRejeicao) { %><p><strong>Rejeição:</strong> <%= versao.motivoRejeicao %></p><% } %>
+                <% if (versao.dataAnalise) { %><p class="muted">Análise: <%= formatarInstante(versao.dataAnalise) %></p><% } %>
+              </article>
+            <% }) %>
+          </details>
+        <% } %>
+      </div>
+    </details>
+  <% }) %>
+</div>

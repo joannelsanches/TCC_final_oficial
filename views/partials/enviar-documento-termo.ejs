@@ -1,0 +1,32 @@
+<%
+  const tiposPermitidos = tiposDocumentoParaEnvio(termo, { incluirApolice: false });
+  const enviandoDocumento = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'documentos';
+  const dadosDocumento = enviandoDocumento ? valores : {};
+%>
+<% if (tiposPermitidos.length) { %>
+  <details class="subform-panel" id="enviar-documento-<%= termo._id %>" <%= enviandoDocumento ? 'open' : '' %>>
+    <summary><strong><%= termo.status === 'APROVADO' ? 'Enviar relatório ou documento de encerramento' : 'Enviar documento do checklist' %></strong></summary>
+    <p class="help">Cada envio cria uma nova versão e exige análise institucional. Versões anteriores continuam disponíveis no histórico.</p>
+    <form method="post" action="/termos/<%= termo._id %>/documentos" enctype="multipart/form-data" class="form-grid">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="field">
+        <label for="tipo-documento-<%= termo._id %>">Tipo *</label>
+        <select id="tipo-documento-<%= termo._id %>" name="tipoDocumento" required>
+          <% tiposPermitidos.forEach(tipo => { %>
+            <option value="<%= tipo %>" <%= dadosDocumento.tipoDocumento === tipo ? 'selected' : '' %>><%= rotulosDocumentos[tipo] || tipo.replaceAll('_', ' ') %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="nome-documento-<%= termo._id %>">Descrição *</label>
+        <input id="nome-documento-<%= termo._id %>" name="nomeDocumento" value="<%= dadosDocumento.nomeDocumento || '' %>" required />
+      </div>
+      <div class="field">
+        <label for="arquivo-documento-<%= termo._id %>">Arquivo PDF *</label>
+        <input id="arquivo-documento-<%= termo._id %>" type="file" name="documento" accept="application/pdf,.pdf" required />
+        <small class="help">Até <%= limitePdfMb %> MB. Após um erro, selecione o PDF novamente.</small>
+      </div>
+      <div class="field action-field"><button class="btn btn-secondary">Enviar PDF</button></div>
+    </form>
+  </details>
+<% } %>

@@ -1,0 +1,69 @@
+<%
+  const seguro = termo.seguro || {};
+  const pendencia = pendenciaSeguro(termo);
+  const proposta = termo.atualizacaoSeguroPendente;
+  const seguroFormulario = proposta?.apolice?.caminho ? proposta.dados : seguro;
+  const podeEditarSeguro = podePreencherSeguro(termo);
+  const erroNesteSeguro = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'seguro';
+  const dadosSeguroForm = erroNesteSeguro ? valores : {};
+  const dataSeguroInput = data => data ? new Date(data).toISOString().slice(0, 10) : '';
+  const camposSeguro = [
+    ['seguradora', 'Seguradora', 'text', seguroFormulario.seguradora],
+    ['numeroApolice', 'Número da apólice', 'text', seguroFormulario.numeroApolice],
+    ['coberturaMorteAcidental', 'Morte acidental — MAC (R$)', 'number', seguroFormulario.coberturaMorteAcidental],
+    ['coberturaInvalidez', 'Invalidez permanente por acidente — IPA (R$)', 'number', seguroFormulario.coberturaInvalidez],
+    ['seguroVigenciaInicio', 'Início da vigência', 'date', dataSeguroInput(seguroFormulario.vigenciaInicio)],
+    ['seguroVigenciaFim', 'Fim da vigência', 'date', dataSeguroInput(seguroFormulario.vigenciaFim)]
+  ];
+%>
+<section class="insurance-panel" aria-labelledby="seguro-titulo-<%= termo._id %>">
+  <h3 id="seguro-titulo-<%= termo._id %>">Seguro contra acidentes pessoais</h3>
+  <p><strong>Responsável:</strong> <%= seguro.responsavel === 'INSTITUICAO' ? 'Instituição de ensino' : seguro.responsavel === 'CONCEDENTE' ? 'Empresa concedente' : 'Regularização institucional necessária' %></p>
+  <% if (pendencia) { %>
+    <p class="alert aviso" role="status"><%= pendencia %>. O estudante acompanha esta pendência; o responsável informa os dados e anexa a apólice.</p>
+  <% } %>
+  <dl class="details-grid">
+    <div><dt>Seguradora / apólice</dt><dd><%= seguro.seguradora || 'Ainda não informada' %> · <%= seguro.numeroApolice || '—' %></dd></div>
+    <div><dt>Coberturas MAC / IPA</dt><dd><%= seguro.coberturaMorteAcidental != null ? formatarMoeda(seguro.coberturaMorteAcidental) : 'Não informada' %> / <%= seguro.coberturaInvalidez != null ? formatarMoeda(seguro.coberturaInvalidez) : 'Não informada' %></dd></div>
+    <div><dt>Vigência do seguro</dt><dd><%= formatarData(seguro.vigenciaInicio) %> a <%= formatarData(seguro.vigenciaFim) %></dd></div>
+  </dl>
+  <% if (proposta?.apolice?.caminho) { %>
+    <div class="alert aviso">
+      <strong>Atualização aguardando aditivo institucional.</strong>
+      <p><%= proposta.dados.seguradora %> · apólice <%= proposta.dados.numeroApolice %>, de <%= formatarData(proposta.dados.vigenciaInicio) %> a <%= formatarData(proposta.dados.vigenciaFim) %>.</p>
+      <p>MAC <%= formatarMoeda(proposta.dados.coberturaMorteAcidental) %> · IPA <%= formatarMoeda(proposta.dados.coberturaInvalidez) %>.</p>
+      <a href="/termos/<%= termo._id %>/seguro/apolice-pendente?visualizar=1" target="_blank" rel="noopener">Visualizar proposta de apólice (PDF)</a>
+      <p>As condições vigentes acima permanecem válidas até a formalização do aditivo.</p>
+    </div>
+  <% } %>
+  <% if (podeEditarSeguro) { %>
+    <details class="subform-panel" id="seguro-form-<%= termo._id %>" <%= erroNesteSeguro || Boolean(pendencia) ? 'open' : '' %>>
+      <summary><strong><%= termo.status === 'APROVADO' ? proposta?.apolice?.caminho ? 'Corrigir proposta de seguro para aditivo' : 'Propor atualização do seguro por aditivo' : 'Preencher ou atualizar seguro e apólice' %></strong></summary>
+      <p class="help">MAC e IPA: pelo menos R$ 15.000,00 cada. Informe datas válidas e ordenadas para a cobertura do estágio.</p>
+      <p class="help"><%= termo.status === 'APROVADO' ? 'A proposta só será aplicada após o registro institucional do aditivo assinado.' : 'Alterar os dados de um TCE já anexado exige novo TCE assinado. As versões anteriores serão preservadas.' %></p>
+      <form method="post" action="/termos/<%= termo._id %>/seguro" enctype="multipart/form-data" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <% camposSeguro.forEach(([nome, rotulo, tipo, valor]) => { %>
+          <div class="field">
+            <label for="<%= nome %>-<%= termo._id %>"><%= rotulo %> *</label>
+            <input id="<%= nome %>-<%= termo._id %>" name="<%= nome %>" type="<%= tipo %>" value="<%= dadosSeguroForm[nome] ?? valor ?? '' %>" <% if (tipo === 'number') { %>min="15000" step="0.01"<% } %> required />
+          </div>
+        <% }) %>
+        <div class="field full">
+          <label for="apolice-<%= termo._id %>">Apólice em PDF <%= pendencia || termo.status === 'APROVADO' ? '*' : '(obrigatória ao alterar os dados)' %></label>
+          <input id="apolice-<%= termo._id %>" name="apolice" type="file" accept="application/pdf,.pdf" <%= pendencia || termo.status === 'APROVADO' ? 'required' : '' %> />
+          <small class="help">Até <%= limitePdfMb %> MB. Em caso de erro, selecione o arquivo novamente.</small>
+        </div>
+        <div class="field full"><button class="btn"><%= termo.status === 'APROVADO' ? 'Enviar proposta para aditivo' : 'Salvar seguro e apólice' %></button></div>
+      </form>
+    </details>
+  <% } %>
+  <% if (termo.historicoSeguros?.length) { %>
+    <details class="subform-panel">
+      <summary>Consultar condições anteriores do seguro (<%= termo.historicoSeguros.length %>)</summary>
+      <% termo.historicoSeguros.forEach(item => { %>
+        <p><%= item.proposta ? 'Proposta substituída' : 'Seguro anteriormente vigente' %> · <%= formatarData(item.data) %> · <%= item.dados.seguradora %> · <%= item.dados.numeroApolice %> · vigência <%= formatarData(item.dados.vigenciaInicio) %> a <%= formatarData(item.dados.vigenciaFim) %></p>
+      <% }) %>
+    </details>
+  <% } %>
+</section>

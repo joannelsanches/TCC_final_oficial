@@ -1,0 +1,87 @@
+<%
+  const erroAditivo = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'aditivos';
+  const valoresAditivo = erroAditivo ? valores : {};
+  const seguroAditivo = termo.atualizacaoSeguroPendente?.apolice?.caminho ? termo.atualizacaoSeguroPendente.dados : termo.seguro;
+  const camposAditivo = [
+    ['dataEfeito', 'Início dos efeitos', hojeInstitucional, 'date'],
+    ['periodoFim', 'Novo fim do estágio', termo.periodo?.fim?.toISOString().slice(0, 10), 'date'],
+    ['cargaDiaria', 'Horas diárias', termo.jornada?.cargaDiaria, 'number'],
+    ['cargaSemanal', 'Horas semanais', termo.jornada?.cargaSemanal, 'number'],
+    ['horarioInicio', 'Horário inicial', termo.jornada?.horarioInicio, 'time'],
+    ['horarioFim', 'Horário final', termo.jornada?.horarioFim, 'time'],
+    ['bolsa', 'Bolsa (R$)', termo.bolsa, 'number'],
+    ['auxilioTransporte', 'Auxílio-transporte (R$)', termo.auxilioTransporte, 'number'],
+    ['seguroVigenciaFim', 'Fim da cobertura do seguro', seguroAditivo?.vigenciaFim?.toISOString().slice(0, 10), 'date']
+  ];
+  const partesAditivo = [
+    ['Estudante', 'Estudante'],
+    ['Empresa', 'Concedente'],
+    ['Instituicao', 'Instituição'],
+    ['Responsavel', 'Responsável legal, se menor']
+  ];
+  const conferenciasAditivo = [
+    ['compatibilidadeCursoPpc', 'Compatibilidade de atividades e PPC'],
+    ['jornadaHorarioEscolar', 'Horários, dias e jornada compatíveis'],
+    ['recessoPrevisto', 'Recesso proporcional e benefícios conferidos'],
+    ['frequenciaRendimento', 'Frequência e aprovação de pelo menos 60% na renovação'],
+    ['periodoSemAulas', 'Para 40h: alternância prevista no PPC e ausência de aulas'],
+    ['prorrogacaoAutorizada', 'Exceção autorizada: prorrogação do obrigatório até 18 meses'],
+    ['necessidadesEspecificas', 'Exceção institucional documentada para necessidades específicas']
+  ];
+%>
+<details class="subform-panel" <%= erroAditivo ? 'open' : '' %>>
+  <summary>Registrar aditivo assinado</summary>
+  <p class="muted">
+    Informe as datas de efeito e assinatura do aditivo.
+    Confira o PDF, as partes e as condições acadêmicas. O TCE original será preservado.
+  </p>
+  <form method="post" enctype="multipart/form-data" action="/termos/<%= termo._id %>/aditivos" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <% camposAditivo.forEach(([nome, rotulo, valor, tipo]) => { %>
+      <label class="field">
+        <%= rotulo %>
+        <input
+          name="<%= nome %>"
+          type="<%= tipo %>"
+          value="<%= valoresAditivo[nome] ?? valor ?? '' %>"
+          <% if (tipo === 'number') { %>min="0" step="0.01"<% } %>
+          <% if (nome === 'dataEfeito' && !modoGravacao) { %>min="<%= hojeInstitucional %>" max="<%= hojeInstitucional %>"<% } %>
+          <%= nome === 'seguroVigenciaFim' ? 'readonly' : '' %>
+          required
+        />
+      </label>
+    <% }) %>
+    <label class="field full">
+      Plano atualizado
+      <textarea name="planoAtividades" required><%= valoresAditivo.planoAtividades ?? termo.planoAtividades %></textarea>
+    </label>
+    <label class="field full">
+      Justificativa
+      <textarea name="justificativa" required><%= valoresAditivo.justificativa || '' %></textarea>
+    </label>
+    <label class="field">
+      Aditivo assinado (PDF)
+      <input name="aditivo" type="file" accept="application/pdf" required />
+    </label>
+    <label class="field">
+      Autorização excepcional, quando aplicável (PDF)
+      <input name="autorizacao" type="file" accept="application/pdf" />
+    </label>
+    <p class="field full help">Para mudar a cobertura, o responsável deve enviar uma proposta pelo formulário de seguro. O aditivo aplicará somente essa proposta, preservando o seguro anterior e a autoria do envio.</p>
+    <% partesAditivo.forEach(([chave, rotulo]) => { %>
+      <fieldset class="field">
+        <legend><%= rotulo %></legend>
+        <label>Nome<input name="assinatura<%= chave %>Nome" value="<%= valoresAditivo['assinatura' + chave + 'Nome'] || '' %>" /></label>
+        <label>Função<input name="assinatura<%= chave %>Funcao" value="<%= valoresAditivo['assinatura' + chave + 'Funcao'] || '' %>" /></label>
+        <label>Data<input name="assinatura<%= chave %>Data" type="date" value="<%= valoresAditivo['assinatura' + chave + 'Data'] || '' %>" /></label>
+      </fieldset>
+    <% }) %>
+    <% conferenciasAditivo.forEach(([nome, rotulo]) => { %>
+      <label class="check-card">
+        <input name="<%= nome %>" type="checkbox" <%= valoresAditivo[nome] === 'on' ? 'checked' : '' %> />
+        <span><%= rotulo %></span>
+      </label>
+    <% }) %>
+    <div class="field full"><button class="btn">Registrar aditivo</button></div>
+  </form>
+</details>

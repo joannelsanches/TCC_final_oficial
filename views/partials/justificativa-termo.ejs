@@ -1,0 +1,7 @@
+<% if (termo.justificativa) { %>
+  <% const rescindido = termo.situacaoEstagio === 'RESCINDIDO'; %>
+  <div class="alert <%= rescindido ? 'aviso' : 'erro' %>">
+    <strong><%= rescindido ? 'Motivo da rescisão:' : 'Correção solicitada:' %></strong>
+    <%= termo.justificativa %>
+  </div>
+<% } %>

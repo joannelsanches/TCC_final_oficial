@@ -1,0 +1,3 @@
+<% if (String(termoExpandido || '') === String(termo._id) && erros?.geral) { %>
+  <div class="alert erro" role="alert" tabindex="-1" data-term-error><%= erros.geral %></div>
+<% } %>

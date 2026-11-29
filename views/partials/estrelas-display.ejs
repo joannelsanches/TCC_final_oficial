@@ -1,0 +1,9 @@
+<% const notaExibida = Math.max(0, Math.min(5, Number(nota) || 0)); %>
+<div class="stars" role="img" aria-label="<%= notaExibida.toLocaleString('pt-BR') %> de 5 estrelas">
+  <span class="stars-symbols" aria-hidden="true">
+    <% for (let estrela = 1; estrela <= 5; estrela++) { %>
+      <span class="star-symbol"><span class="star-base">★</span><span class="star-fill" style="width: <%= Math.max(0, Math.min(1, notaExibida - estrela + 1)) * 100 %>%">★</span></span>
+    <% } %>
+  </span>
+  <span class="stars-value" aria-hidden="true"><%= notaExibida.toLocaleString('pt-BR') %> de 5</span>
+</div>
