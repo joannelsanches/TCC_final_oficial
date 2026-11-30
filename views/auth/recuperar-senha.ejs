@@ -1,0 +1,39 @@
+<%- include('../partials/cabecalho', { titulo: 'Recuperar senha', classeMain: 'auth-main' }) %>
+<section class="login-shell" aria-labelledby="recuperar-senha-titulo">
+  <div class="card login-card recovery-card">
+    <span class="eyebrow">Acesso à sua conta</span>
+    <h1 id="recuperar-senha-titulo">Recuperar senha</h1>
+    <% if (solicitado) { %>
+      <p class="alert aviso" role="status"><%= resposta %></p>
+      <p><a href="/recuperar-senha" class="btn btn-secondary">Solicitar outro link</a></p>
+    <% } else { %>
+      <p>Informe o e-mail utilizado para entrar no StartIF. Ele pode ser diferente do e-mail de contato da empresa.</p>
+      <form method="post" action="/recuperar-senha" class="stack" data-solicitar-recuperacao>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="field <%= erros.email ? 'field-invalid' : '' %>">
+          <label for="recuperar-email">E-mail de acesso</label>
+          <input
+            id="recuperar-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            maxlength="254"
+            value="<%= valores.email || '' %>"
+            aria-invalid="<%= erros.email ? 'true' : 'false' %>"
+            aria-describedby="recuperar-email-ajuda<%= erros.email ? ' recuperar-email-erro' : '' %>"
+          />
+          <small id="recuperar-email-ajuda" class="help">A solicitação pode levar alguns segundos.</small>
+          <% if (erros.email) { %>
+            <small id="recuperar-email-erro" class="field-error" role="alert"><%= erros.email %></small>
+          <% } %>
+        </div>
+        <button class="btn" type="submit">Enviar link de recuperação</button>
+      </form>
+    <% } %>
+    <%- include('../partials/ajuda-conta-google') %>
+    <p><a href="/login">Voltar ao login</a></p>
+  </div>
+</section>
+<script src="/js/recuperacao-senha.js"></script>
+<%- include('../partials/rodape', { semServicosExternos: true }) %>

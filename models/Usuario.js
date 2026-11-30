@@ -60,6 +60,19 @@ const schema = new mongoose.Schema({
     },
     erroEnvio: String
   },
+  recuperacaoSenha: {
+    email: { type: String, trim: true, lowercase: true },
+    tokenHash: { type: String, select: false },
+    expiraEm: Date,
+    solicitadoEm: Date,
+    statusEnvio: {
+      type: String,
+      enum: ['ENVIANDO', 'ENVIADO', 'NAO_CONFIGURADO', 'FALHA', 'INCERTO']
+    },
+    erroEnvio: String
+  },
+  versaoSessao: { type: Number, default: 0, min: 0 },
+  senhaAlteradaEm: Date,
   dataCriacao: {
     type: Date,
     default: Date.now
@@ -67,8 +80,10 @@ const schema = new mongoose.Schema({
 });
 
 schema.pre('validate', function () {
-  if (!this.isNew && this.isModified('email'))
+  if (!this.isNew && this.isModified('email')) {
     this.verificacaoEmail = { email: this.email, statusEnvio: 'NAO_SOLICITADO' };
+    this.recuperacaoSenha = undefined;
+  }
 });
 
 schema.pre(
@@ -86,9 +101,19 @@ schema.pre(
       throw new Error('Informe um único endereço de e-mail válido.');
     for (const operacao of ['$set', '$unset', '$setOnInsert'])
       for (const campo of Object.keys(atualizacao[operacao] || {}))
-        if (campo === 'verificacaoEmail' || campo.startsWith('verificacaoEmail.'))
+        if (
+          campo === 'verificacaoEmail' ||
+          campo.startsWith('verificacaoEmail.') ||
+          campo === 'recuperacaoSenha' ||
+          campo.startsWith('recuperacaoSenha.')
+        )
           delete atualizacao[operacao][campo];
     dados.verificacaoEmail = { email: dados.email, statusEnvio: 'NAO_SOLICITADO' };
+    if (['replaceOne', 'findOneAndReplace'].includes(this.op)) delete dados.recuperacaoSenha;
+    else {
+      atualizacao.$unset ||= {};
+      atualizacao.$unset.recuperacaoSenha = '';
+    }
     this.setUpdate(atualizacao);
   }
 );
@@ -99,5 +124,6 @@ schema.index(
 );
 schema.index({ 'verificacaoEmail.tokenHash': 1 }, { unique: true, sparse: true });
 schema.index({ 'verificacaoEmail.tokenUsadoHash': 1 }, { sparse: true });
+schema.index({ 'recuperacaoSenha.tokenHash': 1 }, { unique: true, sparse: true });
 
 export default mongoose.model('Usuario', schema);

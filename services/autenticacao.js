@@ -8,6 +8,7 @@ export function dadosDaSessao(usuario) {
     nome: usuario.nome,
     tipo: usuario.tipo,
     funcaoAdministrativa: usuario.funcaoAdministrativa,
+    versaoSessao: usuario.versaoSessao || 0,
     emailPendente: !emailConfirmado(usuario)
   };
 }
@@ -46,7 +47,10 @@ export async function carregarUsuario(req, res, next) {
     req.usuario = null;
     if (req.session.usuario) {
       const usuario = await Usuario.findById(req.session.usuario.id);
-      if (usuario?.ativo) {
+      if (
+        usuario?.ativo &&
+        Number(req.session.usuario.versaoSessao || 0) === Number(usuario.versaoSessao || 0)
+      ) {
         req.usuario = usuario;
         const pendente = !emailConfirmado(usuario);
         if (Boolean(req.session.usuario.emailPendente) !== pendente) {

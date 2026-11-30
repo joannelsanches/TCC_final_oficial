@@ -1,6 +1,8 @@
 import nodemailer from 'nodemailer';
 
 import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
+import { urlConta } from '../utils/verificacaoEmail.js';
+import { TEMPO_EMAIL_RECUPERACAO_MS } from '../utils/recuperacaoSenha.js';
 
 export const escaparHtml = (valor = '') =>
   String(valor)
@@ -47,7 +49,7 @@ export function criarTransportador() {
     disableUrlAccess: true
   });
 }
-async function enviarMensagem(dados, conteudo, { transportador } = {}) {
+async function enviarMensagem(dados, conteudo, { transportador, tempoLimiteMs } = {}) {
   if (!transportador && !smtpConfigurado())
     return {
       enviado: false,
@@ -55,14 +57,39 @@ async function enviarMensagem(dados, conteudo, { transportador } = {}) {
       naoConfigurado: true,
       erro: 'SMTP não configurado'
     };
+  let temporizador;
   try {
     const mensagem = typeof conteudo === 'function' ? conteudo() : conteudo;
-    const info = await (transportador || criarTransportador()).sendMail({
+    const cliente = transportador || criarTransportador();
+    const cancelamento = tempoLimiteMs ? new AbortController() : null;
+    const envio = cliente.sendMail({
       from: process.env.EMAIL_FROM || 'StartIF <noreply@example.test>',
       to: dados.para,
       messageId: dados.messageId,
-      ...mensagem
+      ...mensagem,
+      ...(cancelamento ? { signal: cancelamento.signal } : {})
     });
+    const info = tempoLimiteMs
+      ? await Promise.race([
+          envio,
+          new Promise((resolve) => {
+            temporizador = setTimeout(() => {
+              resolve(null);
+              cancelamento.abort();
+              try {
+                cliente.close?.();
+              } catch {}
+            }, tempoLimiteMs);
+          })
+        ])
+      : await envio;
+    if (!info)
+      return {
+        enviado: false,
+        incerto: true,
+        retentavel: false,
+        erro: 'Tempo limite do envio SMTP excedido.'
+      };
     if (info.rejected?.length && !info.accepted?.length)
       return { enviado: false, retentavel: false, erro: 'Destinatário recusado pelo SMTP.' };
 
@@ -81,6 +108,8 @@ async function enviarMensagem(dados, conteudo, { transportador } = {}) {
       retentavel: !incerto && temporaria,
       erro: `Falha SMTP (${erro.code || codigo || 'desconhecida'}).`
     };
+  } finally {
+    clearTimeout(temporizador);
   }
 }
 
@@ -99,4 +128,66 @@ export function mensagemConfirmacaoEmail({ nome, url, validadeMinutos }) {
 
 export function enviarEmailConfirmacao(dados, opcoes = {}) {
   return enviarMensagem(dados, () => mensagemConfirmacaoEmail(dados), opcoes);
+}
+
+function mensagemAcesso({ nome, assunto, texto, url, acao, orientacao }) {
+  return {
+    subject: assunto,
+    text: `StartIF — ${NOME_CAMPUS}\n\nOlá, ${nome}.\n${texto}\n\n${acao}: ${url}\n\n${orientacao}`,
+    html: `
+      <div style="background:#f4f8ed;padding:24px;font-family:Arial,sans-serif;color:#293026">
+        <div style="max-width:600px;margin:auto;background:#fff;border-radius:16px;overflow:hidden">
+          <div style="background:#487700;color:#fff;padding:24px;font-size:26px;font-weight:bold">StartIF</div>
+          <div style="padding:28px">
+            <p style="font-size:13px">${escaparHtml(NOME_CAMPUS)}</p>
+            <h1 style="font-size:22px">${escaparHtml(assunto)}</h1>
+            <p>Olá, ${escaparHtml(nome)}.</p>
+            <p style="line-height:1.6">${escaparHtml(texto)}</p>
+            <p>
+              <a href="${escaparHtml(url)}" style="display:inline-block;background:#487700;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none">${escaparHtml(acao)}</a>
+            </p>
+            <p style="line-height:1.6">${escaparHtml(orientacao)}</p>
+          </div>
+        </div>
+      </div>`
+  };
+}
+
+export function mensagemRecuperacaoSenha({ nome, url, validadeMinutos }) {
+  return mensagemAcesso({
+    nome,
+    url,
+    assunto: 'Redefina sua senha do StartIF',
+    texto: `Recebemos uma solicitação de recuperação da sua senha do StartIF. O link é de uso único e vale por ${validadeMinutos} minutos.`,
+    acao: 'Criar nova senha',
+    orientacao:
+      'Se não foi você, ignore esta mensagem. Sua senha atual continua funcionando. Este procedimento não altera a senha da Conta Google.'
+  });
+}
+
+export function mensagemSenhaAlterada({ nome }) {
+  return mensagemAcesso({
+    nome,
+    url: urlConta('/login').href,
+    assunto: 'Sua senha do StartIF foi alterada',
+    texto:
+      'A senha de acesso ao StartIF foi redefinida e as sessões anteriores foram encerradas.',
+    acao: 'Ir para o login',
+    orientacao:
+      'Se não reconhece esta alteração, solicite uma nova recuperação e procure a administração. A senha da Conta Google não foi alterada.'
+  });
+}
+
+export function enviarEmailRecuperacao(dados, opcoes = {}) {
+  return enviarMensagem(dados, () => mensagemRecuperacaoSenha(dados), {
+    tempoLimiteMs: TEMPO_EMAIL_RECUPERACAO_MS,
+    ...opcoes
+  });
+}
+
+export function enviarEmailSenhaAlterada(dados, opcoes = {}) {
+  return enviarMensagem(dados, () => mensagemSenhaAlterada(dados), {
+    tempoLimiteMs: TEMPO_EMAIL_RECUPERACAO_MS,
+    ...opcoes
+  });
 }
