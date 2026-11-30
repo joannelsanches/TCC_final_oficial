@@ -1,4 +1,5 @@
 import mongoose from '../config/conexao.js';
+import { aplicarDatasCivis, validarAtualizacoesDeDatas } from '../utils/datasModel.js';
 
 const schema = new mongoose.Schema(
   {
@@ -57,4 +58,11 @@ const schema = new mongoose.Schema(
 
 schema.index({ nome: 1, campus: 1 }, { unique: true });
 
+aplicarDatasCivis(schema, {
+  'regrasEstagio.dataConferenciaPpc': {
+    rotulo: 'A data de conferência do PPC',
+    naoFutura: true
+  }
+});
+validarAtualizacoesDeDatas(schema);
 export default mongoose.model('Curso', schema);

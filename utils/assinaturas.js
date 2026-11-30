@@ -1,3 +1,42 @@
+import { erroDataCivil, errosDatasFormulario, inicioDoDiaInstitucional } from './datas.js';
+
+export function erroDatasAssinaturas(assinaturas = [], agora = new Date()) {
+  for (const assinatura of assinaturas) {
+    const erro = erroDataCivil(assinatura.dataAssinatura, {
+      rotulo: 'A data da assinatura',
+      naoFutura: true,
+      agora
+    });
+    if (erro) return erro;
+  }
+  return '';
+}
+
+export function errosAssinaturasFormulario(body, tipo = 'termo') {
+  const campos =
+    tipo === 'convenio'
+      ? ['signatarioEmpresaData', 'signatarioInstituicaoData']
+      : [
+          'assinaturaEstudanteData',
+          'assinaturaResponsavelData',
+          'assinaturaEmpresaData',
+          'assinaturaInstituicaoData'
+        ];
+  return errosDatasFormulario(
+    body,
+    Object.fromEntries(
+      campos.map((campo) => [
+        campo,
+        {
+          rotulo: 'A data da assinatura',
+          naoFutura: true,
+          opcional: true
+        }
+      ])
+    )
+  );
+}
+
 function possuiAssinatura(assinaturas, papel) {
   return assinaturas.some(
     (assinatura) => assinatura.papel === papel && assinatura.nome && assinatura.dataAssinatura
@@ -6,13 +45,16 @@ function possuiAssinatura(assinaturas, papel) {
 
 export function assinaturasConvenioCompletas(convenio) {
   const assinaturas = convenio?.assinaturas || [];
-  return ['EMPRESA', 'INSTITUICAO'].every((papel) =>
-    assinaturas.some(
-      (assinatura) =>
-        assinatura.papel === papel &&
-        assinatura.nome &&
-        assinatura.funcao &&
-        assinatura.dataAssinatura
+  return (
+    !erroDatasAssinaturas(assinaturas) &&
+    ['EMPRESA', 'INSTITUICAO'].every((papel) =>
+      assinaturas.some(
+        (assinatura) =>
+          assinatura.papel === papel &&
+          assinatura.nome &&
+          assinatura.funcao &&
+          assinatura.dataAssinatura
+      )
     )
   );
 }
@@ -38,7 +80,7 @@ export function papeisObrigatoriosTce(termo) {
   if (
     estudanteMenorNaData(
       termo?.estudanteDataNascimento,
-      dataAssinatura || termo?.dataSolicitacao || new Date()
+      dataAssinatura || inicioDoDiaInstitucional(termo?.dataSolicitacao || new Date())
     )
   ) {
     papeis.push('RESPONSAVEL_LEGAL');

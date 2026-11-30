@@ -5,7 +5,8 @@
   const editandoConvenio = Boolean(registro);
   const valorConvenio = (campo, atual = '') => Object.prototype.hasOwnProperty.call(dados, campo) ? dados[campo] : (atual ?? '');
   const dataConvenio = (campo, atual) => {
-    const valor = valorConvenio(campo, atual);
+    if (Object.prototype.hasOwnProperty.call(dados, campo)) return dados[campo];
+    const valor = atual;
     const data = new Date(valor);
     return valor && Number.isFinite(data.getTime()) ? data.toISOString().slice(0, 10) : '';
   };
@@ -179,7 +180,10 @@
       name="signatarioEmpresaData"
       type="date"
       value="<%= dataConvenio('signatarioEmpresaData', assinaturaEmpresa.dataAssinatura || registro?.pdfAssinado?.dataAssinatura) %>"
+      max="<%= hojeInstitucional %>"
+      aria-invalid="<%= falhas.signatarioEmpresaData ? 'true' : 'false' %>"
     />
+    <%- include('./erro-data', { campo: 'signatarioEmpresaData', errosCampo: falhas, valorInformado: dados?.['signatarioEmpresaData'], naoFutura: true }) %>
   </div>
 
   <div class="field full form-section-title"><h3>Signatário da instituição</h3></div>
@@ -214,7 +218,10 @@
       name="signatarioInstituicaoData"
       type="date"
       value="<%= dataConvenio('signatarioInstituicaoData', assinaturaInstituicao.dataAssinatura) %>"
+      max="<%= hojeInstitucional %>"
+      aria-invalid="<%= falhas.signatarioInstituicaoData ? 'true' : 'false' %>"
     />
+    <%- include('./erro-data', { campo: 'signatarioInstituicaoData', errosCampo: falhas, valorInformado: dados?.['signatarioInstituicaoData'], naoFutura: true }) %>
   </div>
   <% if (falhas.assinaturas) { %>
   <div class="field full"><small class="field-error"><%= falhas.assinaturas %></small></div>

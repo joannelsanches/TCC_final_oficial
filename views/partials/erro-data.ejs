@@ -1,0 +1,13 @@
+<%
+  const falhaData = errosCampo?.[campo] || '';
+  const informado = typeof valorInformado !== 'undefined' && typeof valorInformado === 'string'
+    ? valorInformado.slice(0, 80) : '';
+%>
+<% if (falhaData) { %>
+  <small class="field-error" role="alert">
+    <%= falhaData %>
+    <% if (informado) { %>Valor informado: <%= informado %>.<% } %>
+  </small>
+<% } else if (typeof naoFutura !== 'undefined' && naoFutura) { %>
+  <small class="help">A data não pode estar no futuro.</small>
+<% } %>

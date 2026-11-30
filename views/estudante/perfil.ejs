@@ -42,8 +42,16 @@
             <label>Matrícula regular</label><input value="<%= estudante.matriculaRegular ? 'Sim' : 'Não' %>" disabled />
           </div>
           <div class="field">
-            <label for="estudante-perfil-dataNascimento-0">Data de nascimento</label
-            ><input id="estudante-perfil-dataNascimento-0" name="dataNascimento" type="date" value="<%= valores?.dataNascimento ?? (estudante.dataNascimento ? new Date(estudante.dataNascimento).toISOString().slice(0,10) : '') %>" />
+            <label for="estudante-perfil-dataNascimento-0">Data de nascimento</label>
+            <input
+              id="estudante-perfil-dataNascimento-0"
+              name="dataNascimento"
+              type="date"
+              value="<%= valores?.dataNascimento ?? estudante.dataNascimento?.toISOString().slice(0, 10) ?? '' %>"
+              max="<%= hojeInstitucional %>"
+              aria-invalid="<%= erros?.dataNascimento ? 'true' : 'false' %>"
+            />
+            <%- include('../partials/erro-data', { campo: 'dataNascimento', errosCampo: erros, valorInformado: valores?.['dataNascimento'], naoFutura: true }) %>
           </div>
           <div class="field">
             <label for="estudante-perfil-telefone-1">Telefone</label><input id="estudante-perfil-telefone-1" name="telefone" value="<%= valores?.telefone ?? estudante.telefone ?? '' %>" />
@@ -62,22 +70,27 @@
             ><% } %>
           </div>
           <div class="field">
-            <label for="inicio-curso">Data de ingresso no curso</label
-            ><input
+            <label for="inicio-curso">Data de ingresso no curso</label>
+            <input
               id="inicio-curso"
               type="date"
               name="dataInicioCurso"
               value="<%= valores.dataInicioCurso ?? estudante.dataInicioCurso?.toISOString?.().slice(0, 10) ?? '' %>"
+              max="<%= hojeInstitucional %>"
+              aria-invalid="<%= erros?.dataInicioCurso ? 'true' : 'false' %>"
             />
+            <%- include('../partials/erro-data', { campo: 'dataInicioCurso', errosCampo: erros, valorInformado: valores?.['dataInicioCurso'], naoFutura: true }) %>
           </div>
           <div class="field">
-            <label for="conclusao-curso">Previsão de conclusão do curso</label
-            ><input
+            <label for="conclusao-curso">Previsão de conclusão do curso</label>
+            <input
               id="conclusao-curso"
               type="date"
               name="previsaoConclusaoCurso"
               value="<%= valores.previsaoConclusaoCurso ?? estudante.previsaoConclusaoCurso?.toISOString?.().slice(0, 10) ?? '' %>"
+              aria-invalid="<%= erros?.previsaoConclusaoCurso ? 'true' : 'false' %>"
             />
+            <%- include('../partials/erro-data', { campo: 'previsaoConclusaoCurso', errosCampo: erros, valorInformado: valores?.['previsaoConclusaoCurso'], naoFutura: false }) %>
           </div>
           <div class="field">
             <label for="disciplinas-curso">Disciplinas em curso</label

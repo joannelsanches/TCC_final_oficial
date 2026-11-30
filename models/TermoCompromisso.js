@@ -1,5 +1,10 @@
 import mongoose from '../config/conexao.js';
 import { arquivoPdfSchema, historicoStatusSchema } from './schemasComuns.js';
+import {
+  aplicarDatasCivis,
+  aplicarOrdemDatas,
+  validarAtualizacoesDeDatas
+} from '../utils/datasModel.js';
 
 const dadosSeguro = {
   responsavel: { type: String, enum: ['CONCEDENTE', 'INSTITUICAO', 'ESTUDANTE'] },
@@ -153,7 +158,9 @@ const schema = new mongoose.Schema(
         dadosAnteriores: mongoose.Schema.Types.Mixed,
         dadosNovos: mongoose.Schema.Types.Mixed,
         documento: arquivoPdfSchema,
-        assinaturas: [mongoose.Schema.Types.Mixed],
+        assinaturas: [
+          new mongoose.Schema({ dataAssinatura: Date }, { _id: false, strict: false })
+        ],
         registradoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
         data: { type: Date, default: Date.now },
         justificativa: String
@@ -203,4 +210,34 @@ const schema = new mongoose.Schema(
   { timestamps: true, optimisticConcurrency: true }
 );
 
+aplicarDatasCivis(schema, {
+  estudanteDataNascimento: { rotulo: 'A data de nascimento', naoFutura: true },
+  'periodo.inicio': { rotulo: 'O início previsto do estágio' },
+  'periodo.fim': { rotulo: 'O fim previsto do estágio' },
+  'seguro.vigenciaInicio': { rotulo: 'O início da vigência do seguro' },
+  'seguro.vigenciaFim': { rotulo: 'O fim da vigência do seguro' },
+  'atualizacaoSeguroPendente.dados.vigenciaInicio': {
+    rotulo: 'O início da vigência do seguro'
+  },
+  'atualizacaoSeguroPendente.dados.vigenciaFim': { rotulo: 'O fim da vigência do seguro' }
+});
+const regraAssinatura = { dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true } };
+aplicarDatasCivis(schema.path('assinaturas').schema, regraAssinatura);
+aplicarDatasCivis(schema.path('aditivos').schema.path('assinaturas').schema, regraAssinatura);
+validarAtualizacoesDeDatas(schema);
+aplicarOrdemDatas(schema, [
+  ['periodo.inicio', 'periodo.fim', 'O fim previsto deve ser posterior ao início.'],
+  [
+    'seguro.vigenciaInicio',
+    'seguro.vigenciaFim',
+    'O fim da cobertura não pode ser anterior ao início.',
+    true
+  ],
+  [
+    'atualizacaoSeguroPendente.dados.vigenciaInicio',
+    'atualizacaoSeguroPendente.dados.vigenciaFim',
+    'O fim da cobertura não pode ser anterior ao início.',
+    true
+  ]
+]);
 export default mongoose.model('TermoCompromisso', schema);

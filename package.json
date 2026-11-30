@@ -1,6 +1,6 @@
 {
   "name": "startif",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Plataforma de estágios do IFSul Campus Bagé",
   "main": "index.js",
   "type": "module",
@@ -18,7 +18,8 @@
     "migrar:arquivos:simular": "node scripts/migrar-arquivos.js --simular",
     "inicializar:instituicao": "node scripts/inicializar-instituicao.js",
     "migrar:canais": "node scripts/migrar-canais.js",
-    "migrar:canais:simular": "node scripts/migrar-canais.js --simular"
+    "migrar:canais:simular": "node scripts/migrar-canais.js --simular",
+    "datas:pendencias": "node scripts/listar-pendencias-datas.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

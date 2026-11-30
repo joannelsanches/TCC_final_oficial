@@ -18,6 +18,7 @@ import { estudanteLogado } from '../utils/perfis.js';
 import { mensagem, voltarComErro } from '../utils/mensagens.js';
 import { enderecoVazio, errosEndereco, normalizarEndereco } from '../utils/endereco.js';
 import { calcularPerfilEstudante } from '../utils/perfilCompleto.js';
+import { errosDatasFormulario } from '../utils/datas.js';
 
 async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 200 } = {}) {
   const [estudante, cursos] = await Promise.all([
@@ -70,6 +71,26 @@ export default class EstudanteController {
     try {
       const endereco = normalizarEndereco(req.body, 'endereco');
       const erros = errosEndereco(endereco, 'endereco', false);
+      Object.assign(
+        erros,
+        errosDatasFormulario(req.body, {
+          dataNascimento: { rotulo: 'A data de nascimento', naoFutura: true, opcional: true },
+          dataInicioCurso: {
+            rotulo: 'A data de ingresso no curso',
+            naoFutura: true,
+            opcional: true
+          },
+          previsaoConclusaoCurso: { rotulo: 'A previsão de conclusão do curso', opcional: true }
+        })
+      );
+      if (
+        !erros.previsaoConclusaoCurso &&
+        req.body.dataInicioCurso &&
+        req.body.previsaoConclusaoCurso &&
+        req.body.previsaoConclusaoCurso < req.body.dataInicioCurso
+      )
+        erros.previsaoConclusaoCurso =
+          'A previsão de conclusão não pode ser anterior ao ingresso.';
       if (!req.body.curso) erros.curso = 'Selecione o curso.';
       try {
         validarCampusInformado(req.body.campus);

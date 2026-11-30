@@ -109,7 +109,12 @@
     <% } %>
 
     <div class="stack spaced">
-      <% termos.forEach(termo => { const assinatura = (papel) => termo.assinaturas?.find(item => item.papel === papel) || {}; const valorTce = (campo, padrao) => String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'tce-assinado' ? valores[campo] ?? padrao : padrao; %>
+      <% termos.forEach(termo => {
+        const erroTce = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'tce-assinado';
+        const errosTce = erroTce ? erros : {};
+        const assinatura = (papel) => termo.assinaturas?.find(item => item.papel === papel) || {};
+        const valorTce = (campo, padrao) => erroTce ? valores[campo] ?? padrao : padrao;
+      %>
       <article class="card term-card" id="termo-<%= termo._id %>">
         <div class="section-heading">
           <div>
@@ -182,7 +187,10 @@
                 type="date"
                 value="<%= valorTce('assinaturaEstudanteData', dataInput(assinatura('ESTUDANTE').dataAssinatura)) %>"
                 required
+                max="<%= hojeInstitucional %>"
+                aria-invalid="<%= errosTce.assinaturaEstudanteData ? 'true' : 'false' %>"
               />
+              <%- include('../partials/erro-data', { campo: 'assinaturaEstudanteData', errosCampo: errosTce, valorInformado: valores?.['assinaturaEstudanteData'], naoFutura: true }) %>
             </div>
             <div class="field">
               <label>Representante da empresa *</label>
@@ -195,7 +203,10 @@
                 type="date"
                 value="<%= valorTce('assinaturaEmpresaData', dataInput(assinatura('EMPRESA').dataAssinatura)) %>"
                 required
+                max="<%= hojeInstitucional %>"
+                aria-invalid="<%= errosTce.assinaturaEmpresaData ? 'true' : 'false' %>"
               />
+              <%- include('../partials/erro-data', { campo: 'assinaturaEmpresaData', errosCampo: errosTce, valorInformado: valores?.['assinaturaEmpresaData'], naoFutura: true }) %>
             </div>
             <div class="field">
               <label>Função na empresa</label>
@@ -212,7 +223,10 @@
                 type="date"
                 value="<%= valorTce('assinaturaInstituicaoData', dataInput(assinatura('INSTITUICAO').dataAssinatura)) %>"
                 required
+                max="<%= hojeInstitucional %>"
+                aria-invalid="<%= errosTce.assinaturaInstituicaoData ? 'true' : 'false' %>"
               />
+              <%- include('../partials/erro-data', { campo: 'assinaturaInstituicaoData', errosCampo: errosTce, valorInformado: valores?.['assinaturaInstituicaoData'], naoFutura: true }) %>
             </div>
             <div class="field">
               <label>Função na instituição</label>
@@ -221,7 +235,7 @@
             <% if (termo.representanteLegal?.nome) { %>
             <div class="field">
               <label>Responsável legal *</label>
-              <input name="assinaturaResponsavelNome" value="<%= assinatura('RESPONSAVEL_LEGAL').nome || termo.representanteLegal.nome %>" required />
+              <input name="assinaturaResponsavelNome" value="<%= valorTce('assinaturaResponsavelNome', assinatura('RESPONSAVEL_LEGAL').nome || termo.representanteLegal.nome) %>" required />
             </div>
             <div class="field">
               <label>Data *</label>
@@ -230,7 +244,10 @@
                 type="date"
                 value="<%= valorTce('assinaturaResponsavelData', dataInput(assinatura('RESPONSAVEL_LEGAL').dataAssinatura)) %>"
                 required
+                max="<%= hojeInstitucional %>"
+                aria-invalid="<%= errosTce.assinaturaResponsavelData ? 'true' : 'false' %>"
               />
+              <%- include('../partials/erro-data', { campo: 'assinaturaResponsavelData', errosCampo: errosTce, valorInformado: valores?.['assinaturaResponsavelData'], naoFutura: true }) %>
             </div>
             <% } %>
             <div class="field full">
