@@ -86,7 +86,7 @@ function errosCamposObrigatorios(dados) {
     areaAtuacao: 'Selecione a área de atuação.',
     requisitos: 'Informe os requisitos para candidatura.',
     atividades: 'Informe as atividades do estágio.',
-    campus: 'Selecione o campus relacionado.',
+    campus: 'A instituição deve ser o Campus Bagé.',
     prazo: 'Informe o prazo de candidatura.',
     periodoInicio: 'Informe o início previsto.',
     periodoFim: 'Informe o fim previsto.',
@@ -295,7 +295,8 @@ export default class VagaController {
       Promise.resolve(String(dados.campus) === String(campusBageId())),
       AreaAtuacao.exists({ _id: dados.areaAtuacao, ativo: true })
     ]);
-    if (!campusAtivo || !areaAtiva) return 'Selecione um campus e uma área de atuação ativos.';
+    if (!campusAtivo || !areaAtiva)
+      return 'Use o Campus Bagé e selecione uma área de atuação ativa.';
     const erro = validarDadosEstagio(dados, cursos);
     if (erro) return erro;
     const endereco = validarEndereco(dados.localizacao, dados.modalidade !== 'REMOTO');

@@ -1,5 +1,5 @@
 import mongoose from '../config/conexao.js';
-import { CAMPUS_BAGE_ID } from '../utils/escopoInstitucional.js';
+import { CAMPUS_BAGE_ID, NOME_CAMPUS } from '../utils/escopoInstitucional.js';
 
 const schema = new mongoose.Schema(
   {
@@ -16,7 +16,7 @@ const schema = new mongoose.Schema(
       required: true,
       trim: true,
       validate: {
-        validator: (value) => ['IFSul — Campus Bagé', 'Bagé', 'Campus Bagé'].includes(value),
+        validator: (value) => [NOME_CAMPUS, 'Bagé', 'Campus Bagé'].includes(value),
         message: 'Somente Campus Bagé pode ser cadastrado.'
       }
     },
@@ -24,7 +24,10 @@ const schema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      validate: { validator: (value) => value === 'Bagé', message: 'O campus deve estar em Bagé.' }
+      validate: {
+        validator: (value) => value === 'Bagé',
+        message: 'O campus deve estar em Bagé.'
+      }
     },
     ativo: {
       type: Boolean,

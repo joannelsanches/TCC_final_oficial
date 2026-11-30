@@ -1,5 +1,6 @@
 import mongoose from '../config/conexao.js';
 import { arquivoPdfSchema, historicoStatusSchema } from './schemasComuns.js';
+import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
 import {
   aplicarDatasCivis,
   aplicarOrdemDatas,
@@ -57,7 +58,7 @@ const schema = new mongoose.Schema(
         type: String,
         default: 'Instituto Federal de Educação, Ciência e Tecnologia Sul-rio-grandense'
       },
-      campus: { type: String, default: 'Campus Bagé' },
+      campus: { type: String, default: NOME_CAMPUS },
       cnpj: String,
       representante: String
     },

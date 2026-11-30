@@ -15,7 +15,7 @@
       <div>
         <span class="eyebrow">Estudante</span>
         <h1><%= formatarNomeProprio(estudante.usuario.nome) %></h1>
-        <p class="muted"><%= estudante.curso?.nome %> · <%= estudante.campus?.nome %></p>
+        <p class="muted"><%= estudante.curso?.nome %> · <%= nomeCampus %></p>
       </div>
     </header>
 
@@ -61,6 +61,7 @@
           <div class="field <%= erros?.curso ? 'field-invalid' : '' %>">
             <label for="estudante-perfil-curso-2">Curso *</label
             ><select id="estudante-perfil-curso-2" name="curso" required aria-invalid="<%= erros?.curso ? 'true' : 'false' %>">
+              <option value="">Selecione um curso</option>
               <% cursos.forEach(c => { %>
               <option value="<%= c._id %>" <%= String(valores?.curso ?? estudante.curso?._id) === String(c._id) ? 'selected' : '' %>>
                 <%= c.nome %>
@@ -103,7 +104,9 @@
             />
           </div>
           <div class="field campus-fixed">
-            <span class="field-label">Instituição</span><strong>IFSul — Campus Bagé</strong>
+            <span class="field-label">Instituição</span>
+            <strong><%= nomeCampus %></strong>
+            <% if (erros?.campus) { %><small class="field-error" role="alert"><%= erros.campus %></small><% } %>
           </div>
           <div class="field <%= erros?.semestre ? 'field-invalid' : '' %>">
             <label for="estudante-perfil-semestre-3">Semestre/período</label

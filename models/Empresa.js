@@ -1,5 +1,6 @@
 import mongoose from '../config/conexao.js';
 import { arquivoImagemSchema, enderecoSchema } from './schemasComuns.js';
+import { campusPadrao } from '../utils/campus.js';
 
 const schema = new mongoose.Schema(
   {
@@ -11,7 +12,7 @@ const schema = new mongoose.Schema(
     campus: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Campus',
-      default: '00000000000000000000ba9e'
+      default: campusPadrao
     },
     campusOrigem: { type: mongoose.Schema.Types.ObjectId, ref: 'Campus' },
     usuario: {

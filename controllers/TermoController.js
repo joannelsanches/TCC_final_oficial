@@ -7,6 +7,7 @@ import {
 } from '../utils/arquivos.js';
 import { documentosEncerramento, validarRegrasTermo } from '../utils/regrasTermo.js';
 import { pertenceABage } from '../utils/campus.js';
+import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
 import { buscarConvenioVigente, exigeConvenio } from '../services/convenios.js';
 import mongoose from '../config/conexao.js';
 import { dataValida, inicioDoDiaInstitucional, errosDatasFormulario } from '../utils/datas.js';
@@ -53,7 +54,7 @@ function dadosInstitucionaisDoEnv() {
       process.env.INSTITUICAO_NOME ||
         'Instituto Federal de Educação, Ciência e Tecnologia Sul-rio-grandense'
     ).trim(),
-    campus: 'IFSul — Campus Bagé',
+    campus: NOME_CAMPUS,
     cnpj: String(process.env.INSTITUICAO_CNPJ || '').trim(),
     representante: String(process.env.INSTITUICAO_REPRESENTANTE || '').trim()
   };

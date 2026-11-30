@@ -97,7 +97,9 @@
           <% } %>
         </div>
         <div class="field campus-fixed">
-          <span class="field-label">Instituição</span><strong>IFSul — Campus Bagé</strong>
+          <span class="field-label">Instituição</span>
+          <strong><%= nomeCampus %></strong>
+          <% if (erros?.campus) { %><small class="field-error" role="alert"><%= erros.campus %></small><% } %>
         </div>
         <% if (!googleCadastro) { %>
         <div class="field <%= erros?.senha ? 'field-invalid' : '' %>">

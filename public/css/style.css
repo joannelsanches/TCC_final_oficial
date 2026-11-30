@@ -1496,10 +1496,14 @@ tbody tr:hover {
   height: 46px;
 }
 
+.timeline-container {
+  container: andamento / inline-size;
+  min-width: 0;
+}
+
 .internship-timeline {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
   margin: 26px 0;
   padding: 0;
   list-style: none;
@@ -1507,60 +1511,72 @@ tbody tr:hover {
 
 .timeline-step {
   position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
   min-width: 0;
-  padding: 0 10px;
+  min-height: 76px;
   color: var(--texto-suave);
-  text-align: center;
+  text-align: left;
 }
 
 .timeline-step::before {
   content: '';
   position: absolute;
-  top: 16px;
-  left: 0;
-  right: 0;
-  height: 2px;
+  top: 17px;
+  bottom: -17px;
+  left: 16px;
+  width: 2px;
   background: var(--trilha);
-  z-index: 0;
-}
-
-.timeline-step:first-child::before {
-  left: 50%;
 }
 
 .timeline-step:last-child::before {
-  right: 50%;
+  display: none;
 }
 
 .timeline-marker {
   position: relative;
   z-index: 1;
-  width: 34px;
-  height: 34px;
   display: grid;
   place-items: center;
-  margin: 0 auto 9px;
+  width: 34px;
+  height: 34px;
   border: 2px solid var(--trilha);
   border-radius: 50%;
   background: var(--papel);
   color: var(--texto-suave);
+  font-size: 0.9rem;
   font-weight: 800;
+  line-height: 1;
 }
 
-.timeline-step strong,
-.timeline-step span,
-.timeline-step time {
+.timeline-content {
+  min-width: 0;
+  padding: 3px 0 22px;
+  overflow-wrap: anywhere;
+}
+
+.timeline-title,
+.timeline-description,
+.timeline-date {
   display: block;
+  line-height: 1.5;
 }
 
-.timeline-step strong {
+.timeline-title {
   color: var(--texto);
-  font-size: 0.79rem;
+  font-size: 0.95rem;
 }
 
-.timeline-step span,
-.timeline-step time {
-  font-size: 0.7rem;
+.timeline-description,
+.timeline-date {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+.timeline-date {
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline-step.concluida .timeline-marker {
@@ -1582,8 +1598,63 @@ tbody tr:hover {
   color: var(--erro-texto);
 }
 
+.timeline-step.interrompida .timeline-marker {
+  border-style: dashed;
+}
+
 .timeline-step.concluida::before {
   background: var(--verde-claro);
+}
+
+.selection-panel {
+  min-width: 0;
+}
+
+.selection-panel .section-heading {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.selection-update-form {
+  margin-top: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--borda);
+}
+
+@container andamento (min-width: 66rem) {
+  .internship-timeline:not(.internship-timeline--vertical) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .internship-timeline:not(.internship-timeline--vertical) .timeline-step {
+    display: block;
+    padding: 0 8px;
+    text-align: center;
+  }
+
+  .internship-timeline:not(.internship-timeline--vertical) .timeline-marker {
+    margin: 0 auto 10px;
+  }
+
+  .internship-timeline:not(.internship-timeline--vertical) .timeline-step::before {
+    display: block;
+    top: 16px;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 2px;
+  }
+
+  .internship-timeline:not(.internship-timeline--vertical) .timeline-step:first-child::before {
+    left: 50%;
+  }
+
+  .internship-timeline:not(.internship-timeline--vertical) .timeline-step:last-child::before {
+    right: 50%;
+  }
 }
 
 .process-note {
@@ -2301,18 +2372,8 @@ tbody tr:hover {
     margin-left: 0;
   }
 
-  .internship-timeline {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 24px;
-  }
-
   .agreement-list {
     grid-template-columns: 1fr;
-  }
-
-  .timeline-step:nth-child(3)::before,
-  .timeline-step:nth-child(4)::before {
-    background: var(--trilha);
   }
 }
 
@@ -2397,44 +2458,6 @@ tbody tr:hover {
   .table-actions {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .internship-timeline {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding-left: 0;
-  }
-
-  .timeline-step {
-    display: grid;
-    grid-template-columns: 40px 1fr;
-    gap: 10px;
-    min-height: 76px;
-    padding: 0;
-    text-align: left;
-  }
-
-  .timeline-step::before {
-    top: 0;
-    bottom: 0;
-    left: 16px !important;
-    right: auto !important;
-    width: 2px;
-    height: auto;
-  }
-
-  .timeline-step:first-child::before {
-    top: 17px;
-  }
-
-  .timeline-step:last-child::before {
-    bottom: calc(100% - 17px);
-  }
-
-  .timeline-marker {
-    margin: 0;
   }
 
   .inline-upload {

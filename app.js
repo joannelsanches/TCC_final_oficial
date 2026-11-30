@@ -31,6 +31,7 @@ import { modoGravacaoAtivo } from './utils/modoGravacao.js';
 import { inicioDoDiaInstitucional } from './utils/datas.js';
 import { podePreencherSeguro } from './utils/permissoesTermo.js';
 import { pendenciaSeguro } from './utils/seguroTermo.js';
+import { NOME_CAMPUS } from './utils/escopoInstitucional.js';
 
 const app = express();
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,7 @@ if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', join(__dirname, 'views'));
 Object.assign(app.locals, {
+  nomeCampus: NOME_CAMPUS,
   usuarioLogado: null,
   avatarUsuario: {},
   mensagem: null,

@@ -1,3 +1,4 @@
+import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
 import { criarPdf, finalizarPdf } from '../utils/pdf.js';
 
 export function linhasDoTexto(doc, valor, largura) {
@@ -39,7 +40,7 @@ export async function gerarRelatorioPdf(
     layout: 'landscape',
     info: {
       Title: 'Relatório de candidaturas - StartIF',
-      Author: 'StartIF - IFSul Campus Bagé'
+      Author: `StartIF - ${NOME_CAMPUS}`
     }
   });
   const largura = doc.page.width - 80;
@@ -61,7 +62,7 @@ export async function gerarRelatorioPdf(
 
   function cabecalho() {
     doc.fillColor('#487700').font('Negrito').fontSize(22).text('StartIF', 40, 30);
-    doc.fillColor('#394b30').font('Regular').fontSize(9).text('IFSul — Campus Bagé', 40, 59);
+    doc.fillColor('#394b30').font('Regular').fontSize(9).text(NOME_CAMPUS, 40, 59);
     doc.font('Negrito').fontSize(15).text('Relatório de candidaturas', 40, 82);
     doc
       .font('Regular')

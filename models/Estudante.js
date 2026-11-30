@@ -1,5 +1,6 @@
 import mongoose from '../config/conexao.js';
 import { arquivoImagemSchema, enderecoSchema } from './schemasComuns.js';
+import { campusPadrao, validarVinculoCampus } from '../utils/campus.js';
 import {
   aplicarDatasCivis,
   aplicarOrdemDatas,
@@ -52,7 +53,12 @@ const schema = new mongoose.Schema(
     campus: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Campus',
-      required: true
+      required: true,
+      default: campusPadrao,
+      validate: {
+        validator: validarVinculoCampus,
+        message: 'A instituição deve ser o Campus Bagé.'
+      }
     },
 
     semestre: {

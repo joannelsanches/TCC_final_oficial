@@ -15,7 +15,6 @@ export function calcularPerfilEstudante(estudante, usuario = estudante?.usuario)
     ['CPF', estudante?.cpf],
     ['matrícula', estudante?.matricula],
     ['curso', estudante?.curso],
-    ['instituição', estudante?.campus],
     ['semestre', estudante?.semestre],
     ['turno', estudante?.turno],
     ['data de nascimento', estudante?.dataNascimento],

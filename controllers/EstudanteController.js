@@ -12,7 +12,7 @@ import Vaga from '../models/Vaga.js';
 import Candidatura from '../models/Candidatura.js';
 import Termo from '../models/TermoCompromisso.js';
 import Curso from '../models/Curso.js';
-import { campusBageId, validarCampusInformado } from '../utils/campus.js';
+import { campusBageId, pertenceABage, validarCampusInformado } from '../utils/campus.js';
 import { filtroVagasPublicas } from '../services/vagas.js';
 import { estudanteLogado } from '../utils/perfis.js';
 import { mensagem, voltarComErro } from '../utils/mensagens.js';
@@ -25,6 +25,7 @@ async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 2
     Estudante.findOne({ usuario: req.session.usuario.id }).populate('usuario curso campus'),
     Curso.find({ ativo: true, campus: campusBageId() }).sort('nome')
   ]);
+  if (!estudante) return res.status(404).render('erro/404');
   return res.status(status).render('estudante/perfil', {
     estudante,
     cursos,
@@ -46,10 +47,12 @@ export default class EstudanteController {
         estudante: estudante._id,
         status: { $in: ['RASCUNHO', 'AGUARDANDO_ASSINATURAS', 'PENDENTE'] }
       }),
-      Vaga.find({ ...filtroVagasPublicas(), cursosCompativeis: estudante.curso._id })
-        .populate('empresa areaAtuacao')
-        .sort('-dataPublicacao')
-        .limit(8)
+      estudante.curso
+        ? Vaga.find({ ...filtroVagasPublicas(), cursosCompativeis: estudante.curso._id })
+            .populate('empresa areaAtuacao')
+            .sort('-dataPublicacao')
+            .limit(8)
+        : []
     ]);
     res.render('estudante/painel', {
       estudante,
@@ -113,7 +116,10 @@ export default class EstudanteController {
         if (req.file) await removerArquivoSeguro(req.file.path, 'estudantes');
         return renderizarPerfil(req, res, { erros, valores: req.body, status: 422 });
       }
-      if (String(estudante.curso) !== String(req.body.curso))
+      if (
+        !pertenceABage(estudante.campus) ||
+        String(estudante.curso) !== String(req.body.curso)
+      )
         estudante.matriculaRegular = false;
       estudante.curso = req.body.curso;
       estudante.campus = campusBageId();
@@ -127,7 +133,9 @@ export default class EstudanteController {
       estudante.dataInicioCurso = req.body.dataInicioCurso || undefined;
       estudante.previsaoConclusaoCurso = req.body.previsaoConclusaoCurso || undefined;
       estudante.disciplinasEmCurso =
-        req.body.disciplinasEmCurso === '' ? undefined : Number(req.body.disciplinasEmCurso);
+        req.body.disciplinasEmCurso === '' || req.body.disciplinasEmCurso == null
+          ? undefined
+          : Number(req.body.disciplinasEmCurso);
       estudante.dataNascimento = req.body.dataNascimento || undefined;
       estudante.telefone = req.body.telefone;
       if (!enderecoVazio(endereco)) estudante.endereco = endereco;

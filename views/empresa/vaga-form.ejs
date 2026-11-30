@@ -67,7 +67,7 @@
           ><% } %>
         </div>
         <div class="field campus-fixed">
-          <span class="field-label">Instituição</span><strong>IFSul — Campus Bagé</strong>
+          <span class="field-label">Instituição</span><strong><%= nomeCampus %></strong>
         </div>
         <div class="field full image-field">
           <label>Imagem da vaga (opcional)</label>
@@ -144,7 +144,7 @@
                 value="<%= c._id %>"
                 <%= marcado('cursosCompativeis', c._id, vaga?.cursosCompativeis || []) ? 'checked' : '' %>
                 data-group-required="cursos"
-              /><span><%= c.nome %><small><%= c.campus?.nome %></small></span></label
+              /><span><%= c.nome %><small><%= nomeCampus %></small></span></label
             ><% }) %>
           </div>
           <% if (erros?.cursosCompativeis) { %><small class="field-error"><%= erros.cursosCompativeis %></small

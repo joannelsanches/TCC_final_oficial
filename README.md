@@ -25,7 +25,7 @@ npm run criar-admin
 npm start
 ```
 
-Abra `http://localhost:3001`. `npm run dev` reinicia ao editar. A inicialização cria Bagé, uma área de TI e o curso inicial sem pessoas fictícias nem substituição dos ajustes existentes. Outros cursos e áreas são cadastrados pela administração.
+Abra `http://localhost:3001`. `npm run dev` reinicia ao editar. A inicialização cria Bagé, uma área de TI e o curso inicial sem pessoas fictícias nem substituição dos ajustes existentes. Outros cursos e áreas são cadastrados pela administração. As entradas local e Vercel garantem somente o registro único de Bagé após conectar o banco; não criam cursos ou áreas automaticamente. A instituição é definida pelo servidor no cadastro local/Google e exibida pela constante institucional, inclusive quando uma referência antiga estiver ausente. O progresso usa os 13 itens preenchíveis do aluno; 100% não aprova matrícula, empresa, documentos ou e-mail.
 
 ## SMTP e confirmação de e-mail
 
@@ -61,6 +61,19 @@ Erros mantêm os valores, registros e arquivos anteriores; somente uploads novos
 `npm run datas:pendencias` lista inconsistências antigas por modelo, ID, campo e motivo, sem alterar banco ou arquivos. Confira os documentos originais antes de corrigir pela tela e etapa permitidas. Termos aprovados seguem revalidação/aditivo; preserve versões e justificativas. Datas normalizadas por versões antigas exigem conferência documental. Históricos preservados não são reescritos automaticamente.
 
 `MODO_GRAVACAO=false` é o padrão. Para demonstrar sem esperas, use uma base separada, defina `true` e reinicie aplicação e rotinas. Permanecem as flexibilizações de carência, antecedência, prazos, vigências e mínimos acadêmicos existentes. Rotinas não fecham vagas nem vencem convênios nesse modo. Datas válidas/ordenadas, jornada, documentos, aprovações, confirmação de e-mail, CSRF e permissões continuam obrigatórios. Não há indicadores visuais do modo. Para restaurar regras temporais, defina `false` e reinicie; registros salvos são preservados.
+
+## Regularizar vínculos institucionais antigos
+
+Faça backup e confira primeiro a simulação:
+
+```bash
+npm run migrar:bage:simular -- --vinculos
+npm run migrar:bage -- --vinculos
+```
+
+Essa opção corrige referências antigas de Bagé e referências ausentes/órfãs quando cursos ou vagas comprovam o vínculo institucional. Preserva IDs, `campusOrigem`, aprovações, candidaturas, termos e históricos. Não altera regras de PPC, não arquiva vagas e não aprova matrículas. Casos conflitantes aparecem em `pendencias`; cursos homônimos impedem a aplicação e aparecem em `bloqueios`. A aplicação é transacional e repetível. Revise as evidências com a administração antes de alterar casos ambíguos. Uma colisão com o nome institucional antigo exige essa regularização antes de iniciar o site.
+
+Sem `--vinculos`, o comando mantém a migração ampla da base antiga, incluindo o tratamento de registros fora do escopo e regras dos cursos; use-a somente se essa conversão completa for necessária. Veja [operação](docs/OPERACAO.md).
 
 ## Operação e estrutura
 
