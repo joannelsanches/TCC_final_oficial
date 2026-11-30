@@ -1,5 +1,10 @@
 import mongoose from '../config/conexao.js';
 import { arquivoImagemSchema, enderecoSchema } from './schemasComuns.js';
+import {
+  aplicarDatasCivis,
+  aplicarOrdemDatas,
+  validarAtualizacoesDeDatas
+} from '../utils/datasModel.js';
 
 const schema = new mongoose.Schema(
   {
@@ -105,4 +110,18 @@ const schema = new mongoose.Schema(
   }
 );
 
+aplicarDatasCivis(schema, {
+  dataNascimento: { rotulo: 'A data de nascimento', naoFutura: true },
+  dataInicioCurso: { rotulo: 'A data de ingresso no curso', naoFutura: true },
+  previsaoConclusaoCurso: { rotulo: 'A previsão de conclusão do curso' }
+});
+aplicarOrdemDatas(schema, [
+  [
+    'dataInicioCurso',
+    'previsaoConclusaoCurso',
+    'A previsão de conclusão não pode ser anterior ao ingresso.',
+    true
+  ]
+]);
+validarAtualizacoesDeDatas(schema);
 export default mongoose.model('Estudante', schema);

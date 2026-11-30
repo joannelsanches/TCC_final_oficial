@@ -1,5 +1,6 @@
 import { limiteJornada } from './regrasEstagio.js';
-import { dataValida, inicioDoDiaInstitucional } from './datas.js';
+import { dataValida, inicioDoDiaInstitucional, erroDataCivil } from './datas.js';
+import { erroDatasAssinaturas } from './assinaturas.js';
 import { modoGravacaoAtivo } from './modoGravacao.js';
 import { validarSeguroTermo } from './seguroTermo.js';
 
@@ -57,20 +58,31 @@ export function validarRegrasTermo(
     return 'Informe uma vigência válida.';
   const nascimento = termo.estudanteDataNascimento || estudante?.dataNascimento;
   const assinatura =
-    termo.assinaturas?.find((item) => item.papel === 'ESTUDANTE')?.dataAssinatura || agora;
-  if (
-    validarDatasAssinaturas &&
-    (termo.assinaturas || []).some((item) => !dataValida(item.dataAssinatura))
-  )
-    return 'As assinaturas devem ter datas válidas.';
+    termo.assinaturas?.find((item) => item.papel === 'ESTUDANTE')?.dataAssinatura ||
+    inicioDoDiaInstitucional(agora);
+  if (validarDatasAssinaturas) {
+    const erroAssinaturas = erroDatasAssinaturas(termo.assinaturas, agora);
+    if (erroAssinaturas) return erroAssinaturas;
+  }
   if (
     validarDatasAssinaturas &&
     !gravacao &&
-    (termo.assinaturas || []).some(
-      (item) => new Date(item.dataAssinatura) > agora || new Date(item.dataAssinatura) >= inicio
-    )
+    (termo.assinaturas || []).some((item) => new Date(item.dataAssinatura) >= inicio)
   )
-    return 'As assinaturas devem ter datas válidas, anteriores ao início do estágio e não futuras.';
+    return 'As assinaturas devem ser anteriores ao início do estágio.';
+  const erroNascimento = erroDataCivil(nascimento, {
+    rotulo: 'A data de nascimento',
+    naoFutura: true,
+    agora
+  });
+  if (erroNascimento) return erroNascimento;
+  const erroIngresso = erroDataCivil(estudante?.dataInicioCurso, {
+    rotulo: 'A data de ingresso no curso',
+    opcional: true,
+    naoFutura: true,
+    agora
+  });
+  if (erroIngresso) return erroIngresso;
   if (idadeNaData(nascimento, assinatura) === null || idadeNaData(nascimento, assinatura) < 16)
     return 'O estágio exige idade mínima de 16 anos na assinatura do TCE (art. 10).';
   const { limiteDiario, limiteSemanal } = limiteJornada(curso ? [curso] : []);

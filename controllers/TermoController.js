@@ -9,7 +9,7 @@ import { documentosEncerramento, validarRegrasTermo } from '../utils/regrasTermo
 import { pertenceABage } from '../utils/campus.js';
 import { buscarConvenioVigente, exigeConvenio } from '../services/convenios.js';
 import mongoose from '../config/conexao.js';
-import { dataValida, inicioDoDiaInstitucional } from '../utils/datas.js';
+import { dataValida, inicioDoDiaInstitucional, errosDatasFormulario } from '../utils/datas.js';
 import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
 import Termo from '../models/TermoCompromisso.js';
 import Candidatura from '../models/Candidatura.js';
@@ -20,6 +20,7 @@ import { mensagem } from '../utils/mensagens.js';
 import { validarCPF } from '../utils/validacoes.js';
 import {
   assinaturasTceCompletas,
+  errosAssinaturasFormulario,
   estudanteMenorNaData,
   papeisObrigatoriosTce
 } from '../utils/assinaturas.js';
@@ -543,6 +544,11 @@ export default class TermoController {
     }
     seguro.vigenciaInicio = req.body.seguroVigenciaInicio;
     seguro.vigenciaFim = req.body.seguroVigenciaFim;
+    const errosDatas = errosDatasFormulario(req.body, {
+      seguroVigenciaInicio: { rotulo: 'O início da vigência do seguro' },
+      seguroVigenciaFim: { rotulo: 'O fim da vigência do seguro' }
+    });
+    if (Object.keys(errosDatas).length) return falhar(Object.values(errosDatas)[0]);
     const erro = validarSeguroTermo({ ...termo.toObject(), seguro });
     if (erro) return falhar(erro);
     const anterior = termo.seguro.toObject();
@@ -660,16 +666,32 @@ export default class TermoController {
     const arquivo = req.files?.aditivo?.[0];
     const autorizacao = req.files?.autorizacao?.[0];
     const propostaSeguro = termo?.atualizacaoSeguroPendente;
-    const falhar = async (texto) => {
+    const falhar = async (texto, erros = {}) => {
       for (const f of [arquivo, autorizacao])
         if (f) await removerArquivoSeguro(f.path, 'documentos');
-      return voltarComErro(req, res, texto, '/termos');
+      return renderizarPaginaTermos(req, res, {
+        erros: { ...erros, geral: texto },
+        valores: req.body,
+        status: 422,
+        termoExpandido: req.params.id,
+        formularioAtivo: 'aditivos'
+      });
     };
     if (!termo || !arquivo)
       return falhar('Selecione um termo aprovado e o PDF do aditivo assinado.');
     for (const pdf of [arquivo, autorizacao].filter(Boolean)) {
       if (!(await uploadEhPdf(pdf))) return falhar('Envie PDFs válidos para o aditivo.');
     }
+    const errosDatas = {
+      ...errosAssinaturasFormulario(req.body),
+      ...errosDatasFormulario(req.body, {
+        dataEfeito: { rotulo: 'O início dos efeitos do aditivo' },
+        periodoFim: { rotulo: 'O novo fim do estágio' },
+        seguroVigenciaFim: { rotulo: 'O fim da vigência do seguro', opcional: true }
+      })
+    };
+    if (Object.keys(errosDatas).length)
+      return falhar('Confira as datas do aditivo.', errosDatas);
     const assinaturas = assinaturasDoFormulario(req.body);
     const papeis = papeisObrigatoriosTce(termo);
     const dataEfeito = new Date(req.body.dataEfeito);
@@ -694,9 +716,7 @@ export default class TermoController {
               a.nome &&
               a.funcao &&
               dataValida(a.dataAssinatura) &&
-              (gravacao ||
-                (new Date(a.dataAssinatura) <= new Date() &&
-                  new Date(a.dataAssinatura) < dataEfeito))
+              (gravacao || new Date(a.dataAssinatura) < dataEfeito)
           )
       )
     )
@@ -917,6 +937,17 @@ export default class TermoController {
     if (!(await uploadEhPdf(req.file))) {
       await limparUploads(req);
       return voltarComErro(req, res, 'O arquivo do TCE não é um PDF válido.', '/termos');
+    }
+    const errosDatas = errosAssinaturasFormulario(req.body);
+    if (Object.keys(errosDatas).length) {
+      await limparUploads(req);
+      return renderizarPaginaTermos(req, res, {
+        erros: { ...errosDatas, geral: Object.values(errosDatas)[0] },
+        valores: req.body,
+        status: 422,
+        termoExpandido: termo._id,
+        formularioAtivo: 'tce-assinado'
+      });
     }
     preservarTceAnterior(termo, 'Versão anterior do TCE assinado');
     termo.tceAssinado = {

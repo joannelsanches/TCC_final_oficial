@@ -1,5 +1,10 @@
 import mongoose from '../config/conexao.js';
 import { arquivoImagemSchema, enderecoSchema, historicoStatusSchema } from './schemasComuns.js';
+import {
+  aplicarDatasCivis,
+  aplicarOrdemDatas,
+  validarAtualizacoesDeDatas
+} from '../utils/datasModel.js';
 
 function obrigatoriaForaDoRascunho() {
   return this.status !== 'RASCUNHO';
@@ -20,7 +25,11 @@ const schema = new mongoose.Schema(
     requisitosAcademicos: { type: String, trim: true },
     atividades: { type: String, trim: true },
     documentosObrigatorios: [{ type: String, trim: true }],
-    modalidade: { type: String, enum: ['PRESENCIAL', 'HIBRIDO', 'REMOTO'], default: 'PRESENCIAL' },
+    modalidade: {
+      type: String,
+      enum: ['PRESENCIAL', 'HIBRIDO', 'REMOTO'],
+      default: 'PRESENCIAL'
+    },
     modalidadeEstagio: {
       type: String,
       enum: ['OBRIGATORIO', 'NAO_OBRIGATORIO'],
@@ -91,4 +100,13 @@ schema.path('cursosCompativeis').validate(function validarCursos(cursos) {
   return this.status === 'RASCUNHO' || (Array.isArray(cursos) && cursos.length > 0);
 }, 'Selecione pelo menos um curso compatível.');
 
+aplicarDatasCivis(schema, {
+  periodoInicio: { rotulo: 'O início previsto do estágio' },
+  periodoFim: { rotulo: 'O fim previsto do estágio' },
+  prazo: { rotulo: 'O prazo de candidatura' }
+});
+validarAtualizacoesDeDatas(schema);
+aplicarOrdemDatas(schema, [
+  ['periodoInicio', 'periodoFim', 'O fim previsto deve ser posterior ao início.']
+]);
 export default mongoose.model('Vaga', schema);

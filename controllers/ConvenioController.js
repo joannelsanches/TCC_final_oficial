@@ -11,7 +11,10 @@ import Empresa from '../models/Empresa.js';
 import Termo from '../models/TermoCompromisso.js';
 import { empresaLogada } from '../utils/perfis.js';
 import { registrarHistoricoStatus } from '../utils/processoEstagio.js';
-import { assinaturasConvenioCompletas } from '../utils/assinaturas.js';
+import {
+  assinaturasConvenioCompletas,
+  errosAssinaturasFormulario
+} from '../utils/assinaturas.js';
 import {
   STATUS_CONVENIO,
   alteracaoExigeNovaValidacao,
@@ -26,8 +29,7 @@ import {
 } from '../services/convenios.js';
 import { criarNotificacao, notificarAdministradores } from '../services/notificacoes.js';
 import { mensagem, voltarComErro } from '../utils/mensagens.js';
-import { dataValida, prazoAindaValido } from '../utils/datas.js';
-import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
+import { prazoAindaValido, dataCivilValida, errosDatasFormulario } from '../utils/datas.js';
 
 const GRUPOS = ['andamento', 'ativos', 'inativos', 'todos'];
 
@@ -103,18 +105,17 @@ function assinaturaEmpresaValida(convenio) {
 }
 
 function datasValidas(inicio, fim) {
-  if (!inicio || !fim) return false;
-  const dataInicial = new Date(inicio);
-  const dataFinal = new Date(fim);
-  return (
-    !Number.isNaN(dataInicial.valueOf()) &&
-    !Number.isNaN(dataFinal.valueOf()) &&
-    dataFinal > dataInicial
-  );
+  return dataCivilValida(inicio) && dataCivilValida(fim) && fim > inicio;
 }
 
 async function errosBasicos(body, status, idIgnorado = null) {
-  const erros = {};
+  const erros = {
+    ...errosDatasFormulario(body, {
+      dataInicial: { rotulo: 'O início da vigência', opcional: status === 'RASCUNHO' },
+      dataFinal: { rotulo: 'O fim da vigência', opcional: status === 'RASCUNHO' }
+    }),
+    ...errosAssinaturasFormulario(body, 'convenio')
+  };
   if (
     !body.empresa ||
     !/^[a-f0-9]{24}$/i.test(body.empresa) ||
@@ -123,21 +124,6 @@ async function errosBasicos(body, status, idIgnorado = null) {
     erros.empresa = 'Selecione uma empresa cadastrada.';
   if (body.numero && !/^[\p{L}\p{N}./_-]{1,100}$/u.test(String(body.numero).trim()))
     erros.numero = 'Use até 100 letras, números, ponto, barra, hífen ou sublinhado.';
-  for (const campo of [
-    'dataInicial',
-    'dataFinal',
-    'signatarioEmpresaData',
-    'signatarioInstituicaoData'
-  ]) {
-    if (body[campo] && !/^\d{4}-\d{2}-\d{2}$/.test(body[campo]))
-      erros[campo] = 'Informe uma data válida.';
-    if (
-      body[campo] &&
-      (Number.isNaN(new Date(body[campo]).getTime()) ||
-        new Date(body[campo]).toISOString().slice(0, 10) !== body[campo])
-    )
-      erros[campo] = 'Informe uma data válida.';
-  }
   if (status !== 'RASCUNHO' && !String(body.numero || '').trim())
     erros.numero = 'Informe o número do convênio.';
   if (status !== 'RASCUNHO' && !body.dataInicial) erros.dataInicial = 'Informe a data inicial.';
@@ -397,7 +383,18 @@ export default class ConvenioController {
         `/admin/convenios/${req.params.id}`
       );
     }
-    const anterior = convenio.pdfAssinado?.caminho;
+    const erros = errosAssinaturasFormulario(req.body, 'convenio');
+    if (Object.keys(erros).length) {
+      await removerArquivoSeguro(req.file.path, 'documentos');
+      const empresas = await Empresa.find().sort('nomeFantasia');
+      return res.status(422).render('admin/convenio-editar', {
+        convenio: await carregarConvenioAdmin(convenio._id),
+        empresas,
+        rotuloStatusConvenio,
+        erros,
+        valores: { ...req.body, empresa: String(convenio.empresa) }
+      });
+    }
     try {
       registrarRevisaoConvenio(
         convenio,
@@ -881,7 +878,7 @@ export default class ConvenioController {
       if (arquivo) await removerArquivoSeguro(arquivo.path, 'documentos');
       return res.status(404).render('erro/404');
     }
-    const erros = {};
+    const erros = errosAssinaturasFormulario(req.body, 'convenio');
     if (!arquivo) erros.pdfAssinado = 'Selecione o PDF assinado.';
     if (!String(req.body.signatarioEmpresaNome || '').trim())
       erros.signatarioEmpresaNome = 'Informe o nome do signatário.';
@@ -889,15 +886,6 @@ export default class ConvenioController {
       erros.signatarioEmpresaFuncao = 'Informe a função do signatário.';
     if (!req.body.signatarioEmpresaData)
       erros.signatarioEmpresaData = 'Informe a data da assinatura.';
-    else if (!dataValida(req.body.signatarioEmpresaData))
-      erros.signatarioEmpresaData = 'Informe uma data de assinatura válida.';
-    if (
-      !modoGravacaoAtivo() &&
-      req.body.signatarioEmpresaData &&
-      new Date(req.body.signatarioEmpresaData) > new Date()
-    ) {
-      erros.signatarioEmpresaData = 'A data da assinatura não pode estar no futuro.';
-    }
     if (!['AGUARDANDO_ASSINATURAS', 'PENDENTE', 'REPROVADO'].includes(convenio.status)) {
       erros.geral = 'O documento não pode ser enviado no estado atual do convênio.';
     }

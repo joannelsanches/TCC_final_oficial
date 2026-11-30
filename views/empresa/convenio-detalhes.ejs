@@ -122,7 +122,10 @@
             value="<%= valores?.signatarioEmpresaData || (assinaturaEmpresa.dataAssinatura ? new Date(assinaturaEmpresa.dataAssinatura).toISOString().slice(0,10) : '') %>"
             required
             aria-invalid="<%= erros?.signatarioEmpresaData ? 'true' : 'false' %>"
-          />
+              max="<%= hojeInstitucional %>"
+              aria-invalid="<%= erros?.['signatarioEmpresaData'] ? 'true' : 'false' %>"
+            />
+            <%- include('../partials/erro-data', { campo: 'signatarioEmpresaData', errosCampo: erros, valorInformado: valores?.['signatarioEmpresaData'], naoFutura: true }) %>
           <% if (erros?.signatarioEmpresaData) { %><small class="field-error"><%= erros.signatarioEmpresaData %></small
           ><% } %>
         </div>

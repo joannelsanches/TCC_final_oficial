@@ -1,5 +1,10 @@
 import mongoose from '../config/conexao.js';
 import { historicoStatusSchema } from './schemasComuns.js';
+import {
+  aplicarDatasCivis,
+  aplicarOrdemDatas,
+  validarAtualizacoesDeDatas
+} from '../utils/datasModel.js';
 
 function obrigatorioForaDoRascunho() {
   return !['RASCUNHO', 'ARQUIVADO'].includes(this.status);
@@ -114,14 +119,16 @@ const schema = new mongoose.Schema(
   }
 );
 
-schema.pre('validate', function validarVigencia() {
-  if (
-    this.dataInicial &&
-    this.dataFinal &&
-    new Date(this.dataFinal) <= new Date(this.dataInicial)
-  ) {
-    this.invalidate('dataFinal', 'A data final deve ser posterior à data inicial.');
-  }
-});
+aplicarOrdemDatas(schema, [
+  ['dataInicial', 'dataFinal', 'A data final deve ser posterior à data inicial.']
+]);
 
+aplicarDatasCivis(schema, {
+  dataInicial: { rotulo: 'O início da vigência do convênio' },
+  dataFinal: { rotulo: 'O fim da vigência do convênio' }
+});
+const regraAssinatura = { dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true } };
+aplicarDatasCivis(documentoAssinadoSchema, regraAssinatura);
+aplicarDatasCivis(schema.path('assinaturas').schema, regraAssinatura);
+validarAtualizacoesDeDatas(schema);
 export default mongoose.model('Convenio', schema);

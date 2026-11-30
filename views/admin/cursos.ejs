@@ -104,7 +104,10 @@
             type="date"
             name="dataConferenciaPpc"
             value="<%= valores.dataConferenciaPpc ?? regras.dataConferenciaPpc?.toISOString?.().slice(0, 10) ?? '' %>"
-          />
+              max="<%= hojeInstitucional %>"
+              aria-invalid="<%= erros?.['dataConferenciaPpc'] ? 'true' : 'false' %>"
+            />
+            <%- include('../partials/erro-data', { campo: 'dataConferenciaPpc', errosCampo: erros, valorInformado: valores?.['dataConferenciaPpc'], naoFutura: true }) %>
         </div>
         <div class="field">
           <label for="carga-minima">Carga mínima do obrigatório (horas)</label>

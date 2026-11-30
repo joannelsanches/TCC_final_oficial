@@ -14,6 +14,7 @@ import { filtroGrupoConvenios } from '../services/convenios.js';
 import { filtroVagasPublicas } from '../services/vagas.js';
 import mongoose from '../config/conexao.js';
 import { gerarRelatorioPdf } from '../services/relatoriosPdf.js';
+import { errosDatasFormulario } from '../utils/datas.js';
 
 function lista(valor) {
   return Array.isArray(valor) ? valor.filter(Boolean) : [valor].filter(Boolean);
@@ -66,7 +67,13 @@ async function renderizarCursos(
 }
 
 async function validarCurso(body, cursoAtual = null) {
-  const erros = {};
+  const erros = errosDatasFormulario(body, {
+    dataConferenciaPpc: {
+      rotulo: 'A data de conferência do PPC',
+      naoFutura: true,
+      opcional: true
+    }
+  });
   const dados = dadosCurso(body);
   if (!String(dados.nome || '').trim()) erros.nome = 'Informe o nome do curso.';
   if (!['TÉCNICO', 'SUPERIOR', 'PÓS-GRADUAÇÃO'].includes(dados.nivel))
@@ -472,20 +479,17 @@ export default class AdminController {
           '/admin/relatorios'
         );
     }
-    for (const campo of ['inicio', 'fim']) {
-      if (
-        req.query[campo] &&
-        (!/^\d{4}-\d{2}-\d{2}$/.test(req.query[campo]) ||
-          !Number.isFinite(new Date(req.query[campo]).getTime()) ||
-          new Date(req.query[campo]).toISOString().slice(0, 10) !== req.query[campo])
-      )
-        return voltarComErro(
-          req,
-          res,
-          'Informe uma data válida nos filtros.',
-          '/admin/relatorios'
-        );
-    }
+    const errosDatas = errosDatasFormulario(req.query, {
+      inicio: { rotulo: 'O início do filtro', opcional: true },
+      fim: { rotulo: 'O fim do filtro', opcional: true }
+    });
+    if (Object.keys(errosDatas).length)
+      return voltarComErro(
+        req,
+        res,
+        'Informe uma data válida nos filtros.',
+        '/admin/relatorios'
+      );
     if (req.query.inicio && req.query.fim && req.query.inicio > req.query.fim)
       return voltarComErro(
         req,

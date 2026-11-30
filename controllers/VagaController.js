@@ -16,7 +16,7 @@ import { registrarHistoricoStatus } from '../utils/processoEstagio.js';
 import { exigeConvenio, existeConvenioVigente } from '../services/convenios.js';
 import { criarNotificacoes } from '../services/notificacoes.js';
 import { mensagem, voltarComErro } from '../utils/mensagens.js';
-import { prazoAindaValido } from '../utils/datas.js';
+import { prazoAindaValido, errosDatasFormulario } from '../utils/datas.js';
 
 async function opcoes() {
   return Promise.all([
@@ -50,6 +50,22 @@ function campoDoErro(texto = '') {
     [/endereço|cep|estado/i, 'localizacaoCep']
   ];
   return regras.find(([padrao]) => padrao.test(texto))?.[1] || 'geral';
+}
+
+function errosDatasVaga(body) {
+  const erros = errosDatasFormulario(body, {
+    periodoInicio: { rotulo: 'O início previsto do estágio', opcional: true },
+    periodoFim: { rotulo: 'O fim previsto do estágio', opcional: true },
+    prazo: { rotulo: 'O prazo de candidatura', opcional: true }
+  });
+  if (
+    !Object.keys(erros).length &&
+    body.periodoInicio &&
+    body.periodoFim &&
+    body.periodoFim <= body.periodoInicio
+  )
+    erros.periodoFim = 'O fim previsto deve ser posterior ao início.';
+  return erros;
 }
 
 async function renderizarFormulario(
@@ -309,6 +325,11 @@ export default class VagaController {
     const enviar = req.body.acao === 'enviar';
     try {
       dados = VagaController.dados(req.body);
+      const errosDatas = errosDatasVaga(req.body);
+      if (Object.keys(errosDatas).length) {
+        if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
+        return renderizarFormulario(res, { valores: req.body, erros: errosDatas, status: 422 });
+      }
       if (enviar) {
         const erros = await validarPublicacao(empresa, dados);
         if (Object.keys(erros).length) {
@@ -364,6 +385,16 @@ export default class VagaController {
         '/empresa/vagas'
       );
     const imagemAnterior = vaga.imagem?.caminho;
+    const errosDatas = errosDatasVaga(req.body);
+    if (Object.keys(errosDatas).length) {
+      if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
+      return renderizarFormulario(res, {
+        vaga,
+        valores: req.body,
+        erros: errosDatas,
+        status: 422
+      });
+    }
     const dados = VagaController.dados(req.body);
     const enviar = req.body.acao === 'enviar';
     try {

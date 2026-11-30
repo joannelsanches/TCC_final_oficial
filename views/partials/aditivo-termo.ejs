@@ -1,6 +1,7 @@
 <%
   const erroAditivo = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'aditivos';
   const valoresAditivo = erroAditivo ? valores : {};
+  const errosAditivo = erroAditivo ? erros : {};
   const seguroAditivo = termo.atualizacaoSeguroPendente?.apolice?.caminho ? termo.atualizacaoSeguroPendente.dados : termo.seguro;
   const camposAditivo = [
     ['dataEfeito', 'Início dos efeitos', hojeInstitucional, 'date'],
@@ -71,9 +72,25 @@
     <% partesAditivo.forEach(([chave, rotulo]) => { %>
       <fieldset class="field">
         <legend><%= rotulo %></legend>
-        <label>Nome<input name="assinatura<%= chave %>Nome" value="<%= valoresAditivo['assinatura' + chave + 'Nome'] || '' %>" /></label>
-        <label>Função<input name="assinatura<%= chave %>Funcao" value="<%= valoresAditivo['assinatura' + chave + 'Funcao'] || '' %>" /></label>
-        <label>Data<input name="assinatura<%= chave %>Data" type="date" value="<%= valoresAditivo['assinatura' + chave + 'Data'] || '' %>" /></label>
+        <label>
+          Nome
+          <input name="assinatura<%= chave %>Nome" value="<%= valoresAditivo['assinatura' + chave + 'Nome'] || '' %>" />
+        </label>
+        <label>
+          Função
+          <input name="assinatura<%= chave %>Funcao" value="<%= valoresAditivo['assinatura' + chave + 'Funcao'] || '' %>" />
+        </label>
+        <label>
+          Data da assinatura
+          <input
+            name="assinatura<%= chave %>Data"
+            type="date"
+            max="<%= hojeInstitucional %>"
+            aria-invalid="<%= errosAditivo['assinatura' + chave + 'Data'] ? 'true' : 'false' %>"
+            value="<%= valoresAditivo['assinatura' + chave + 'Data'] || '' %>"
+          />
+        </label>
+        <%- include('./erro-data', { campo: 'assinatura' + chave + 'Data', errosCampo: errosAditivo, valorInformado: valoresAditivo['assinatura' + chave + 'Data'], naoFutura: true }) %>
       </fieldset>
     <% }) %>
     <% conferenciasAditivo.forEach(([nome, rotulo]) => { %>
