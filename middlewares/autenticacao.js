@@ -13,6 +13,8 @@ export function restringirSessaoPendente(req, res, next) {
     (caminho === '/confirmar-email' && req.method === 'GET') ||
     (caminho === '/confirmar-email/validar' && ['GET', 'POST'].includes(req.method)) ||
     (caminho === '/confirmar-email/reenviar' && req.method === 'POST') ||
+    (['/recuperar-senha', '/recuperar-senha/redefinir'].includes(caminho) &&
+      ['GET', 'POST'].includes(req.method)) ||
     (caminho === '/logout' && req.method === 'POST');
   return permitido ? next() : res.redirect('/confirmar-email');
 }

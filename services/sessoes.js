@@ -2,6 +2,12 @@ import session from 'express-session';
 
 import mongoose from '../config/conexao.js';
 
+export async function invalidarSessoesDoUsuario(usuarioId) {
+  return mongoose.connection
+    .collection('sessoes')
+    .deleteMany({ 'sessao.usuario.id': String(usuarioId) });
+}
+
 export class MongoSessionStore extends session.Store {
   get collection() {
     return mongoose.connection.collection('sessoes');

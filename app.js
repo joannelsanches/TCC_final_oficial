@@ -32,6 +32,7 @@ import { inicioDoDiaInstitucional } from './utils/datas.js';
 import { podePreencherSeguro } from './utils/permissoesTermo.js';
 import { pendenciaSeguro } from './utils/seguroTermo.js';
 import { NOME_CAMPUS } from './utils/escopoInstitucional.js';
+import { protegerPaginaRecuperacao } from './utils/recuperacaoSenha.js';
 
 const app = express();
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -57,6 +58,10 @@ Object.assign(app.locals, {
 });
 
 app.use(envolverRotasAsync(RotinaRoutes));
+app.use('/recuperar-senha', (req, res, next) => {
+  protegerPaginaRecuperacao(res);
+  next();
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(join(__dirname, 'public')));
@@ -88,9 +93,10 @@ app.use(async (req, res, next) => {
       data
         ? new Date(data).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
         : 'Não registrado';
-    res.locals.avatarUsuario = res.locals.sessaoRestrita
-      ? {}
-      : await avatarDoUsuario(req.usuario);
+    res.locals.avatarUsuario =
+      res.locals.sessaoRestrita || res.locals.semServicosExternos
+        ? {}
+        : await avatarDoUsuario(req.usuario);
     res.locals.googleCadastro = null;
     res.locals.podeGerenciarExclusoes = podeGerenciarExclusoes(req.session.usuario);
     res.locals.mensagem = req.session.mensagem || null;
@@ -139,7 +145,19 @@ app.use(protegerCsrf);
 app.use(envolverRotasAsync(routes));
 app.use((req, res) => res.status(404).render('erro/404'));
 app.use((erro, req, res, next) => {
-  console.error(erro);
+  console.error('Falha ao processar solicitação.', {
+    status: Number.isInteger(erro.status) ? erro.status : 500
+  });
+  if (/^\/recuperar-senha(?:\/|$)/i.test(req.path)) {
+    protegerPaginaRecuperacao(res);
+    const status =
+      Number.isInteger(erro.status) && erro.status >= 400 && erro.status < 600
+        ? erro.status
+        : 500;
+    return res.status(status).render('erro/500', {
+      erro: 'Não foi possível processar a solicitação. Confira os dados e tente novamente.'
+    });
+  }
   const texto =
     erro.code === 'LIMIT_FILE_SIZE'
       ? 'O arquivo ultrapassa o limite permitido.'

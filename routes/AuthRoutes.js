@@ -4,10 +4,15 @@ import { verificarCsrf } from '../middlewares/csrf.js';
 import AuthController from '../controllers/AuthController.js';
 import GoogleAuthController from '../controllers/GoogleAuthController.js';
 import VerificacaoEmailController from '../controllers/VerificacaoEmailController.js';
+import RecuperacaoSenhaController from '../controllers/RecuperacaoSenhaController.js';
 import { sessaoIdentificada, visitante } from '../middlewares/autenticacao.js';
 import { uploadLogoEmpresa } from '../config/upload.js';
 
 const router = express.Router();
+router.get('/recuperar-senha', RecuperacaoSenhaController.formulario);
+router.post('/recuperar-senha', verificarCsrf, RecuperacaoSenhaController.solicitar);
+router.get('/recuperar-senha/redefinir', RecuperacaoSenhaController.redefinirForm);
+router.post('/recuperar-senha/redefinir', verificarCsrf, RecuperacaoSenhaController.redefinir);
 router.get('/auth/google', visitante, GoogleAuthController.entrar);
 router.get('/auth/google/callback', GoogleAuthController.callback);
 router.get('/auth/google/completar', visitante, GoogleAuthController.completarForm);

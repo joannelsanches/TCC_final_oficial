@@ -37,6 +37,22 @@ Estudantes e empresas, inclusive contas antigas e Google, precisam confirmar int
 
 Avisos comuns respeitam preferências e utilizam fila persistente: agende `npm run notificacoes:processar`. `npm run atualizar-prazos` atualiza situações e lembretes. Esses comandos não são necessários à confirmação de e-mail. Veja [operação](docs/OPERACAO.md).
 
+## Recuperação de senha
+
+Em **Entrar → Esqueci minha senha**, informe o e-mail de acesso (`Usuario.email`), inclusive Gmail ou Google Workspace. O e-mail de contato da empresa não é usado. A solicitação envia automaticamente pelo mesmo SMTP, sem fila ou comando manual e independentemente das preferências de avisos. `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` e `URL_BASE` devem estar configurados como na seção anterior. O link exige HTTPS na implantação; HTTP é permitido somente em localhost. Nunca use o cabeçalho Host para montar o endereço.
+
+Os parâmetros opcionais estão em `.env.example`: `RECUPERACAO_SENHA_VALIDADE_MINUTOS=30` (5–120), `RECUPERACAO_SENHA_REENVIO_SEGUNDOS=60` (30–3600), `RECUPERACAO_SENHA_LIMITE_EMAIL=3` (1–20), `RECUPERACAO_SENHA_LIMITE_IP=10` (1–100) e `RECUPERACAO_SENHA_JANELA_MINUTOS=60` (1–1440). Os limites por e-mail/IP usam janelas fixas e persistem no MongoDB, inclusive para endereços sem conta. O IP segue a configuração de proxy confiável do Express; não exponha diretamente uma origem que confie em cabeçalhos de proxy enviados pelo cliente. A confirmação de redefinição tem limite adicional de 20 tentativas por IP/hora.
+
+O site apresenta a mesma resposta pública para contas locais, inexistentes, inativas e exclusivamente Google. Há uma espera mínima de seis segundos nas solicitações válidas e um prazo total de cinco segundos para a tentativa SMTP da recuperação. Isso reduz diferenças de duração que poderiam indicar a existência de uma conta. Falhas e limites não bloqueiam o login nem alteram a senha. Se o SMTP estiver ausente, falhar ou demorar, confira a configuração e tente novamente respeitando os limites. Aceitação SMTP não comprova entrega.
+
+Abra o e-mail mais recente e cadastre a nova senha duas vezes, com pelo menos oito caracteres. O token aleatório fica no fragmento do link, é removido do endereço pelo JavaScript e tem somente o hash armazenado. Abrir o link não o consome; a alteração e o consumo acontecem em uma única operação por POST com CSRF. Páginas de recuperação não têm serviços externos, usam `no-store` e `no-referrer`. Não registre senhas, tokens ou corpos dessas requisições no servidor ou na hospedagem.
+
+Depois da redefinição, as sessões anteriores são invalidadas, um aviso sem a senha é enviado e o usuário volta ao login. Hash bcrypt usa custo 12. A confirmação de e-mail e as aprovações continuam obrigatórias; tokens de confirmação são independentes. Nova solicitação elegível substitui o link anterior, e troca de endereço invalida a recuperação. Expiração não apaga usuários: o TTL existe somente na coleção de limites temporários.
+
+Contas exclusivamente Google continuam sem senha local e usam **Entrar com Google**. Para a Conta Google, consulte o [procedimento oficial](https://support.google.com/accounts/answer/7682439?hl=pt-BR); em Google Workspace, pode ser necessário procurar o administrador da instituição. Contas com os dois métodos redefinem somente a senha do StartIF, preservando `google.sub`.
+
+Não é necessária migração destrutiva. Contas e sessões anteriores sem versão são tratadas como versão zero; cada redefinição incrementa a versão do usuário e impede reutilização das sessões antigas, mesmo se uma requisição concorrente as regravar. Os novos campos e índices são criados pelo Mongoose.
+
 ## Google
 
 No Google Cloud Console, configure o consentimento para `openid`, `email` e `profile`, os usuários de teste, quando aplicável, e um cliente OAuth de aplicação web. Preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_CALLBACK_URL` no ambiente. Autorize exatamente:

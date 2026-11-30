@@ -1,0 +1,67 @@
+<%- include('../partials/cabecalho', { titulo: 'Redefinir senha', classeMain: 'auth-main' }) %>
+<%
+  const mensagensRecuperacao = {
+    INVALIDO: 'Este link é inválido, expirou ou já foi utilizado. Solicite outro link de recuperação.',
+    OUTRA_CONTA: 'Você está conectado em outra conta. Saia dela e abra novamente o link recebido.',
+    LIMITE: 'Houve muitas tentativas de redefinição. Aguarde antes de tentar novamente.',
+    INDISPONIVEL: 'Não foi possível concluir a operação. Tente entrar com a senha definida; se necessário, solicite outro link.'
+  };
+%>
+<section class="login-shell" aria-labelledby="redefinir-senha-titulo">
+  <div class="card login-card recovery-card">
+    <span class="eyebrow">Nova senha do StartIF</span>
+    <h1 id="redefinir-senha-titulo">Redefinir senha</h1>
+    <% if (estado === 'FORMULARIO') { %>
+      <p>Escolha a nova senha de acesso ao StartIF. A senha da Conta Google permanece a mesma.</p>
+      <form method="post" action="/recuperar-senha/redefinir" class="stack" data-redefinir-senha>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="token" value="<%= token %>" />
+        <div class="field <%= erros.senha ? 'field-invalid' : '' %>">
+          <label for="nova-senha">Nova senha</label>
+          <input
+            id="nova-senha"
+            name="senha"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+            aria-invalid="<%= erros.senha ? 'true' : 'false' %>"
+            aria-describedby="nova-senha-ajuda<%= erros.senha ? ' nova-senha-erro' : '' %>"
+          />
+          <small id="nova-senha-ajuda" class="help">Use pelo menos 8 caracteres.</small>
+          <% if (erros.senha) { %><small id="nova-senha-erro" class="field-error" role="alert"><%= erros.senha %></small><% } %>
+        </div>
+        <div class="field <%= erros.confirmarSenha ? 'field-invalid' : '' %>">
+          <label for="confirmar-nova-senha">Confirmar nova senha</label>
+          <input
+            id="confirmar-nova-senha"
+            name="confirmarSenha"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+            aria-invalid="<%= erros.confirmarSenha ? 'true' : 'false' %>"
+            <% if (erros.confirmarSenha) { %>aria-describedby="confirmar-nova-senha-erro"<% } %>
+          />
+          <% if (erros.confirmarSenha) { %><small id="confirmar-nova-senha-erro" class="field-error" role="alert"><%= erros.confirmarSenha %></small><% } %>
+        </div>
+        <button class="btn" type="submit" disabled>Salvar nova senha</button>
+        <p class="help" role="status" data-recuperacao-status>Verificando o link recebido…</p>
+      </form>
+      <noscript><p class="alert aviso">Ative o JavaScript e abra novamente o link recebido para preencher a nova senha.</p></noscript>
+      <p><a href="/recuperar-senha">Solicitar outro link</a></p>
+    <% } else { %>
+      <p class="alert aviso" role="alert"><%= mensagensRecuperacao[estado] || mensagensRecuperacao.INVALIDO %></p>
+      <p><a href="/recuperar-senha" class="btn btn-secondary">Solicitar novo link</a></p>
+      <% if (estado === 'OUTRA_CONTA') { %>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button class="link-button" type="submit">Sair da conta</button>
+        </form>
+      <% } %>
+    <% } %>
+    <p><a href="/login">Voltar ao login</a></p>
+  </div>
+</section>
+<script src="/js/recuperacao-senha.js"></script>
+<%- include('../partials/rodape', { semServicosExternos: true }) %>

@@ -30,12 +30,12 @@ export function parametrosConfirmacao() {
   };
 }
 
-export function urlConfirmacao(token) {
+export function urlConta(caminho) {
   let base;
   try {
     base = new URL(process.env.URL_BASE);
   } catch {
-    throw new Error('Configure URL_BASE para enviar a confirmação de e-mail.');
+    throw new Error('Configure URL_BASE para enviar mensagens de acesso.');
   }
   const local =
     base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
@@ -49,7 +49,13 @@ export function urlConfirmacao(token) {
     throw new Error(
       'URL_BASE deve usar HTTPS, ou HTTP em localhost, sem credenciais ou parâmetros.'
     );
-  const url = new URL('/confirmar-email/validar', base.origin);
+  const url = new URL(caminho, base.origin);
+  if (url.origin !== base.origin) throw new Error('O endereço deve pertencer ao StartIF.');
+  return url;
+}
+
+export function urlConfirmacao(token) {
+  const url = urlConta('/confirmar-email/validar');
   url.hash = `token=${token}`;
   return url.href;
 }

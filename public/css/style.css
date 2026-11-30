@@ -3337,3 +3337,15 @@ details[open] > summary .details-open {
     justify-content: flex-end;
   }
 }
+
+.recovery-card {
+  overflow-wrap: anywhere;
+}
+
+.recovery-card .alert {
+  margin: 16px 0;
+}
+
+.recovery-card .btn {
+  white-space: normal;
+}
