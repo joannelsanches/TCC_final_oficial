@@ -1,5 +1,6 @@
 import mongoose from '../config/conexao.js';
 import { arquivoImagemSchema, enderecoSchema, historicoStatusSchema } from './schemasComuns.js';
+import { campusPadrao } from '../utils/campus.js';
 import {
   aplicarDatasCivis,
   aplicarOrdemDatas,
@@ -66,7 +67,8 @@ const schema = new mongoose.Schema(
     campus: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Campus',
-      required: obrigatoriaForaDoRascunho
+      required: obrigatoriaForaDoRascunho,
+      default: campusPadrao
     },
     prazo: { type: Date, required: obrigatoriaForaDoRascunho },
     dataPublicacao: Date,

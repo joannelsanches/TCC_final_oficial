@@ -29,7 +29,7 @@
         </div>
 
         <div class="details-list spaced">
-          <div><strong>Campus</strong><%= candidatura.estudante.campus?.nome || '—' %></div>
+          <div><strong>Instituição</strong><%= nomeCampus %></div>
           <div><strong>Semestre</strong><%= candidatura.estudante.semestre || '—' %></div>
           <div><strong>Turno</strong><%= candidatura.estudante.turno || '—' %></div>
           <div><strong>Disponibilidade</strong><%= candidatura.estudante.disponibilidade || '—' %></div>
@@ -54,13 +54,13 @@
           </div>
           <span class="badge <%= candidatura.status.toLowerCase() %>"><%= candidatura.status.replaceAll('_', ' ') %></span>
         </div>
-        <%- include('../partials/linha-tempo-estagio', { candidatura, termo }) %>
+        <%- include('../partials/linha-tempo-estagio', { candidatura, termo, orientacao: 'vertical' }) %>
 
         <% if (proximosStatus.length) { %>
         <form
           method="post"
           action="/empresa/candidaturas/<%= candidatura._id %>/status"
-          class="stack spaced"
+          class="stack selection-update-form"
         >
           <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" />
           <div class="field">

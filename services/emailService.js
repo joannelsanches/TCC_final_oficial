@@ -1,5 +1,7 @@
 import nodemailer from 'nodemailer';
 
+import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
+
 export const escaparHtml = (valor = '') =>
   String(valor)
     .replaceAll('&', '&amp;')
@@ -26,8 +28,8 @@ export function mensagemEmail({ assunto, mensagem, link }) {
   const url = urlNotificacao(link);
   return {
     subject: assunto,
-    text: `StartIF • IFSul — Campus Bagé\n\n${assunto}\n\n${mensagem}\n\nAcesse: ${url}\n\nSuas preferências: ${urlNotificacao('/preferencias/notificacoes')}`,
-    html: `<div style="font-family:Arial,sans-serif;background:#f4f8ed;padding:28px;color:#293026"><div style="max-width:600px;margin:auto;background:#fff;border-radius:18px;overflow:hidden"><div style="background:#487700;padding:24px;color:#fff;font-size:26px;font-weight:bold">StartIF <span style="font-size:13px;font-weight:normal">• Campus Bagé</span></div><div style="padding:28px"><h1 style="font-size:22px">${escaparHtml(assunto)}</h1><p style="line-height:1.7">${escaparHtml(mensagem).replaceAll('\n', '<br>')}</p><p><a style="display:inline-block;background:#487700;color:white;padding:12px 20px;border-radius:10px;text-decoration:none" href="${escaparHtml(url)}">Acompanhar no StartIF</a></p><p style="font-size:13px"><a href="${escaparHtml(urlNotificacao('/preferencias/notificacoes'))}">Gerenciar notificações</a></p></div></div></div>`
+    text: `StartIF • ${NOME_CAMPUS}\n\n${assunto}\n\n${mensagem}\n\nAcesse: ${url}\n\nSuas preferências: ${urlNotificacao('/preferencias/notificacoes')}`,
+    html: `<div style="font-family:Arial,sans-serif;background:#f4f8ed;padding:28px;color:#293026"><div style="max-width:600px;margin:auto;background:#fff;border-radius:18px;overflow:hidden"><div style="background:#487700;padding:24px;color:#fff;font-size:26px;font-weight:bold">StartIF <span style="font-size:13px;font-weight:normal">• ${escaparHtml(NOME_CAMPUS)}</span></div><div style="padding:28px"><h1 style="font-size:22px">${escaparHtml(assunto)}</h1><p style="line-height:1.7">${escaparHtml(mensagem).replaceAll('\n', '<br>')}</p><p><a style="display:inline-block;background:#487700;color:white;padding:12px 20px;border-radius:10px;text-decoration:none" href="${escaparHtml(url)}">Acompanhar no StartIF</a></p><p style="font-size:13px"><a href="${escaparHtml(urlNotificacao('/preferencias/notificacoes'))}">Gerenciar notificações</a></p></div></div></div>`
   };
 }
 export function criarTransportador() {
@@ -90,8 +92,8 @@ export function mensagemConfirmacaoEmail({ nome, url, validadeMinutos }) {
   const subject = 'Confirme seu e-mail no StartIF';
   return {
     subject,
-    text: `StartIF — IFSul — Campus Bagé\n\nOlá, ${nome}.\nConfirme seu e-mail para acessar sua conta:\n${url}\n\nO link é de uso único e tem validade de ${validadeMinutos} minutos. Abra-o e escolha Confirmar meu e-mail. Se não solicitou este cadastro, ignore a mensagem.`,
-    html: `<div style="background:#f4f8ed;padding:24px;font-family:Arial,sans-serif;color:#293026"><div style="max-width:600px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><div style="background:#487700;color:#fff;padding:24px;font-size:26px;font-weight:bold">StartIF</div><div style="padding:28px"><h1 style="font-size:22px">Confirme seu e-mail</h1><p>Olá, ${escaparHtml(nome)}.</p><p style="line-height:1.6">Confirme este endereço para acessar sua conta no StartIF — IFSul — Campus Bagé.</p><p><a href="${escaparHtml(url)}" style="display:inline-block;background:#487700;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none">Confirmar meu e-mail</a></p><p style="line-height:1.6">Abra o link e confirme na página do StartIF. Ele é de uso único e vale por ${validadeMinutos} minutos.</p><p>Se não solicitou este cadastro, ignore esta mensagem.</p></div></div></div>`
+    text: `StartIF — ${NOME_CAMPUS}\n\nOlá, ${nome}.\nConfirme seu e-mail para acessar sua conta:\n${url}\n\nO link é de uso único e tem validade de ${validadeMinutos} minutos. Abra-o e escolha Confirmar meu e-mail. Se não solicitou este cadastro, ignore a mensagem.`,
+    html: `<div style="background:#f4f8ed;padding:24px;font-family:Arial,sans-serif;color:#293026"><div style="max-width:600px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><div style="background:#487700;color:#fff;padding:24px;font-size:26px;font-weight:bold">StartIF</div><div style="padding:28px"><h1 style="font-size:22px">Confirme seu e-mail</h1><p>Olá, ${escaparHtml(nome)}.</p><p style="line-height:1.6">Confirme este endereço para acessar sua conta no StartIF — ${NOME_CAMPUS}.</p><p><a href="${escaparHtml(url)}" style="display:inline-block;background:#487700;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none">Confirmar meu e-mail</a></p><p style="line-height:1.6">Abra o link e confirme na página do StartIF. Ele é de uso único e vale por ${validadeMinutos} minutos.</p><p>Se não solicitou este cadastro, ignore esta mensagem.</p></div></div></div>`
   };
 }
 

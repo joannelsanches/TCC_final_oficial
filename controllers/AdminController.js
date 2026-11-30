@@ -345,7 +345,7 @@ export default class AdminController {
         erros: {
           [erro.code === 11000 ? 'nome' : 'geral']:
             erro.code === 11000
-              ? 'Já existe este curso no campus selecionado.'
+              ? 'Já existe este curso no Campus Bagé.'
               : 'Não foi possível cadastrar o curso.'
         },
         valores: req.body,
@@ -381,7 +381,7 @@ export default class AdminController {
         erros: {
           [erro.code === 11000 ? 'nome' : 'geral']:
             erro.code === 11000
-              ? 'Já existe este curso no campus selecionado.'
+              ? 'Já existe este curso no Campus Bagé.'
               : 'Não foi possível atualizar o curso.'
         },
         valores: req.body,

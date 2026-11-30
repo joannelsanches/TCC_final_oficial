@@ -15,7 +15,8 @@ Preserve o `.env` local, faça backup e execute primeiro as simulações. Cada m
 | Comando | Finalidade |
 |---|---|
 | `npm run migrar:simular` / `npm run migrar` | Ajustes do esquema de dados e jornada da versão anterior |
-| `npm run migrar:bage:simular` / `npm run migrar:bage` | Campus canônico de Bagé e regras dos cursos reconhecidos, preservando processos históricos |
+| `npm run migrar:bage:simular -- --vinculos` / `npm run migrar:bage -- --vinculos` | Regularização restrita de referências comprovadas de Bagé; relata ambiguidades sem mudar aprovações, regras ou estados dos processos |
+| `npm run migrar:bage:simular` / `npm run migrar:bage` | Conversão ampla da base anterior: consolida Bagé, trata registros fora do escopo e aplica regras dos cursos reconhecidos |
 | `npm run migrar:arquivos:simular` / `npm run migrar:arquivos` | Arquivos locais para GridFS, preservando referências necessárias |
 | `npm run migrar:canais:simular` / `npm run migrar:canais` | Remoção dos campos e índices do canal descontinuado, com arquivo privado do histórico |
 
@@ -33,7 +34,7 @@ Os endpoints `GET /api/rotinas/atualizar-prazos` e `GET /api/rotinas/notificacoe
 
 ## Vercel
 
-A entrada é `api/index.js`, que conecta o banco e exporta o Express. A execução local usa `index.js`. Não há entrada alternativa necessária. O bundle inclui `views/`, `public/` e `assets/`, inclusive as fontes incorporadas dos relatórios PDF.
+A entrada é `api/index.js`, que conecta o banco, garante o registro institucional único e exporta o Express. A execução local usa `index.js`. Não há entrada alternativa necessária. O bundle inclui `views/`, `public/` e `assets/`, inclusive as fontes incorporadas dos relatórios PDF.
 
 Configure na plataforma `NODE_ENV=production`, `MONGODB_URI`, `SESSION_SECRET`, `URL_BASE`, `UPLOAD_STORAGE=mongo`, segredos de rotina e, quando usados, Google e SMTP. Autorize a conexão do ambiente ao MongoDB. Use o domínio HTTPS definitivo para o callback Google. O deploy é uma etapa externa; testes locais da entrada não equivalem à homologação da plataforma.
 

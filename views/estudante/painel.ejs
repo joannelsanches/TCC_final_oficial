@@ -14,7 +14,7 @@
         <div>
           <span class="eyebrow">Área do estudante</span>
           <h1>Olá, <%= formatarNomeProprio(usuarioLogado.nome) %>!</h1>
-          <p class="muted"><%= estudante.curso?.nome %> · <%= estudante.campus?.nome %></p>
+          <p class="muted"><%= estudante.curso?.nome %> · <%= nomeCampus %></p>
         </div>
       </div>
       <a class="btn btn-secondary" href="/estudante/perfil">Completar perfil</a>

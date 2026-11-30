@@ -8,7 +8,6 @@
       .filter(Boolean)
       .map(area => String(area?._id || area))
   );
-  const idCampus = String(fonte.campus?._id || fonte.campus || '');
   const valorRegra = (nome, padrao) => {
     if (Object.prototype.hasOwnProperty.call(valores || {}, nome)) return valores[nome];
     return regras[nome] ?? padrao;
@@ -84,7 +83,7 @@
         </div>
 
         <div class="field full campus-fixed">
-          <span class="field-label">Instituição</span><strong>IFSul — Campus Bagé</strong>
+          <span class="field-label">Instituição</span><strong><%= nomeCampus %></strong>
         </div>
 
         <div class="field full">
