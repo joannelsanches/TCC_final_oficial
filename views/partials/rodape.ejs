@@ -9,22 +9,23 @@
     </div>
     <div>
       <small>Projeto acadêmico — <%= nomeCampus %></small>
-      <% if (typeof semServicosExternos === 'undefined' || !semServicosExternos) { %>
-      <p class="help footer-accessibility">
-        Tradução para Libras pelo botão oficial do
-        <a href="https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/vlibras">VLibras</a>.
-        A ferramenta requer conexão com a internet.
-      </p>
-      <% } %>
+      <% if (typeof semServicosExternos==='undefined' || !semServicosExternos) { %>
+        <p class="help footer-accessibility">
+          O
+          <a href="https://www.gov.br/governodigital/pt-br/acessibilidade-e-usuario/vlibras">VLibras</a>
+          requer conexão com a internet.
+        </p>
+        <% } %>
     </div>
   </div>
 </footer>
 
 <script src="/js/app.js"></script>
-<% if (typeof semServicosExternos === 'undefined' || !semServicosExternos) { %>
-<script src="/js/acessibilidade.js" defer></script>
-<script src="https://vlibras.gov.br/app/vlibras-plugin.js" async></script>
-<% } %>
+<% if (typeof semServicosExternos==='undefined' || !semServicosExternos) { %>
+  <script src="/js/acessibilidade.js" defer></script>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" async></script>
+  <% } %>
 
-</body>
-</html>
+    </body>
+
+    </html>
