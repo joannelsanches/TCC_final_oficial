@@ -3014,15 +3014,49 @@ td {
   position: relative;
 }
 
-.user-chip img {
+.avatar-imagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: var(--avatar-fundo);
+  color: var(--avatar-texto);
+}
+
+.avatar-miniatura {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.avatar-imagem img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
+.avatar-imagem.profile-logo img,
+.avatar-imagem.avatar-logo img {
+  object-fit: contain;
+}
+
 .avatar-iniciais {
   font-size: 0.82rem;
   font-weight: 800;
 }
+
+.profile-photo > .avatar-iniciais,
+.profile-logo > .avatar-iniciais {
+  font-size: 2rem;
+}
+
+.profile-photo.small > .avatar-iniciais,
+.profile-logo.small > .avatar-iniciais {
+  font-size: 1.4rem;
+}
+
 [hidden] {
   display: none !important;
 }

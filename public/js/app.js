@@ -215,11 +215,13 @@ if (modalidade && blocoEndereco) {
 }
 
 for (const imagem of document.querySelectorAll('[data-avatar]')) {
-  imagem.addEventListener('error', () => {
+  const exibirIniciais = () => {
     imagem.hidden = true;
-    const iniciais = imagem.parentElement.querySelector('.avatar-iniciais');
+    const iniciais = imagem.closest('.avatar-imagem')?.querySelector('.avatar-iniciais');
     if (iniciais) iniciais.hidden = false;
-  });
+  };
+  imagem.addEventListener('error', exibirIniciais);
+  if (imagem.complete && imagem.naturalWidth === 0) exibirIniciais();
 }
 
 document.querySelectorAll('[data-reenvio-espera]').forEach((botao) => {

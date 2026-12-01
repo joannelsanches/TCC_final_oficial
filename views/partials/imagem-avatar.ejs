@@ -1,0 +1,26 @@
+<%
+  const dadosImagem = avatar || {};
+  const nomeImagem = formatarNomeProprio(dadosImagem.nome || nome || '');
+%>
+<span
+  class="avatar-imagem <%= classeImagem %>"
+  role="img"
+  aria-label="Imagem de <%= nomeImagem %>"
+>
+  <% if (dadosImagem.src) { %>
+    <img
+      src="<%= dadosImagem.src %>"
+      alt=""
+      width="104"
+      height="104"
+      decoding="async"
+      referrerpolicy="no-referrer"
+      data-avatar
+    />
+  <% } %>
+  <span
+    class="avatar-iniciais"
+    aria-hidden="true"
+    <%= dadosImagem.src ? 'hidden' : '' %>
+  ><%= iniciais(nomeImagem) %></span>
+</span>

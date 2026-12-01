@@ -4,13 +4,11 @@
   <div class="container">
     <div class="page-header">
       <div class="dashboard-identity">
-        <% if (empresa.logo?.caminho) { %><img
-          class="profile-logo small"
-          src="/midia/empresas/<%= empresa._id %>/logo"
-          alt="Logo de <%= formatarNomeProprio(empresa.nomeFantasia) %>"
-        /><% } else { %><span class="profile-logo initials small"
-          ><%= iniciais(empresa.nomeFantasia) %></span
-        ><% } %>
+        <%- include('../partials/imagem-avatar', {
+          avatar: avatarUsuario,
+          nome: empresa.nomeFantasia,
+          classeImagem: 'profile-logo small'
+        }) %>
         <div>
           <span class="eyebrow">Área da empresa</span>
 
