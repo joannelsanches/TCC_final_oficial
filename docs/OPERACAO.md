@@ -4,7 +4,7 @@
 
 Use MongoDB com replica set ou Atlas e usuário com permissões restritas à base da aplicação. Mantenha backup do banco e dos arquivos antes de qualquer migração. Sessões são persistidas em `sessoes`, com índice de expiração, e usam cookie HTTP-only e SameSite Lax. Requisições que alteram dados continuam protegidas por CSRF.
 
-`UPLOAD_STORAGE=local` mantém arquivos privados em `uploads/`, sem publicação estática direta. Preserve esse diretório em backup e use volume persistente. `UPLOAD_STORAGE=mongo` mantém os arquivos no GridFS da mesma base e é recomendado para a implantação sem disco persistente. Na Vercel, o padrão já é MongoDB. Não publique `uploads/` como diretório estático. Referências locais antigas podem conter caminhos absolutos. Ao atualizar, mantenha o projeto e seus uploads no caminho original. Antes de mover a instalação para outra pasta ou servidor, execute a migração de arquivos para GridFS enquanto os caminhos originais ainda estiverem disponíveis, começando pela simulação.
+`UPLOAD_STORAGE=local` mantém arquivos privados em `uploads/`, sem publicação estática direta. Preserve esse diretório em backup e use volume persistente. `UPLOAD_STORAGE=mongo` mantém os arquivos no GridFS da mesma base e é recomendado para a implantação sem disco persistente. Na Vercel, o padrão já é MongoDB. Não publique `uploads/` como diretório estático. Referências locais antigas podem conter caminhos absolutos. Antes de mover a instalação para outra pasta ou servidor, migre os arquivos para GridFS, começando pela simulação. Se o projeto já foi movido, utilize o remapeamento descrito abaixo com os arquivos copiados.
 
 Os downloads existentes conferem usuário, perfil e relação com o processo. Fotos privadas de estudantes são exibidas pelas rotas autorizadas; o avatar usa a foto enviada, depois a foto Google permitida ou iniciais. Limites são definidos por `LIMITE_IMAGEM_MB` e `LIMITE_PDF_MB`. Nome/extensão e tipo permitido são verificados; não há serviço antivírus integrado.
 
@@ -20,7 +20,24 @@ Preserve o `.env` local, faça backup e execute primeiro as simulações. Cada m
 | `npm run migrar:arquivos:simular` / `npm run migrar:arquivos` | Arquivos locais para GridFS, preservando referências necessárias |
 | `npm run migrar:canais:simular` / `npm run migrar:canais` | Remoção dos campos e índices do canal descontinuado, com arquivo privado do histórico |
 
-Examine a saída da simulação e revise cursos não reconhecidos antes de aplicar regras. A migração de canais é idempotente e usa transação para arquivar os dados removidos antes da atualização. A migração de arquivos exige acesso aos arquivos locais originais. Nenhuma dessas rotinas deve ser testada pela primeira vez na base de produção.
+Examine a saída da simulação e revise cursos não reconhecidos antes de aplicar regras. A migração de canais é idempotente e usa transação para arquivar os dados removidos antes da atualização. A migração de arquivos exige acesso aos arquivos originais ou às suas cópias locais conferidas. Nenhuma dessas rotinas deve ser testada pela primeira vez na base de produção.
+
+## Arquivos copiados de outra pasta ou computador
+
+Faça backup do banco e de `uploads/`. Na nova instalação, mantenha a estrutura `uploads/empresas`, `uploads/estudantes`, `uploads/vagas`, `uploads/documentos` e `uploads/curriculos`, com os nomes originais dos arquivos. Configure a mesma base em `MONGODB_URI` e execute na raiz do projeto:
+
+```bash
+npm run migrar:arquivos:simular -- --remapear-uploads
+npm run migrar:arquivos -- --remapear-uploads
+```
+
+Execute o segundo comando somente depois de conferir a simulação. `--remapear-uploads` reconhece caminhos antigos de Linux e Windows e procura a mesma pasta e caminho relativo dentro dos uploads atuais. Por exemplo, `/home/pessoa/StartIF/uploads/empresas/logo.jpg` passa a ser procurado em `uploads/empresas/logo.jpg` da instalação atual. Não há busca por nome em outras pastas nem leitura de arquivos externos por links simbólicos.
+
+O relatório identifica arquivos `convertidos` (elegíveis, na simulação), `remapeados`, `ausentes` com o destino procurado, `ignorados` com motivos, `conflitos` e `falhas`. O código de saída 2 indica pendências. `ausentes: []` não comprova que referências ignoradas foram encontradas. A simulação não grava arquivos, referências ou índices.
+
+A aplicação grava o conteúdo no GridFS e altera somente a referência ainda correspondente ao caminho original. Mantém IDs, metadados, históricos e arquivos locais. Uma nova execução pula referências já migradas. Arquivos ausentes ou recusados mantêm a referência anterior para conferência e recuperação.
+
+Depois, configure `UPLOAD_STORAGE=mongo` no ambiente local e na hospedagem e reinicie a aplicação. Essa configuração afeta novos uploads; a migração trata os anteriores. Sem o arquivo original ou uma cópia, será necessário restaurar o backup ou reenviar pela tela correspondente.
 
 ## Rotinas agendadas
 
