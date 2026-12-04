@@ -1,6 +1,7 @@
 import Convenio from '../models/Convenio.js';
 import { assinaturasConvenioCompletas } from '../utils/assinaturas.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
+import { filtroDePrazo } from '../utils/modoGravacao.js';
 
 export const STATUS_CONVENIO = [
   'RASCUNHO',
@@ -55,8 +56,8 @@ export function filtroGrupoConvenios(grupo = 'andamento', referencia = new Date(
     return {
       status: 'ATIVO',
       arquivado: { $ne: true },
-      dataInicial: { $type: 'date', $lte: hoje },
-      dataFinal: { $type: 'date', $gte: hoje },
+      dataInicial: { $type: 'date', ...filtroDePrazo({ $lte: hoje }) },
+      dataFinal: { $type: 'date', ...filtroDePrazo({ $gte: hoje }) },
       $expr: { $lt: ['$dataInicial', '$dataFinal'] },
       regularizacaoPendente: { $ne: true },
       'pdfAssinado.caminho': { $exists: true, $ne: '' }

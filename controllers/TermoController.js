@@ -15,6 +15,7 @@ import {
   inicioDoDiaInstitucional,
   errosDatasFormulario
 } from '../utils/datas.js';
+import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
 import Termo from '../models/TermoCompromisso.js';
 import Candidatura from '../models/Candidatura.js';
 import Estudante from '../models/Estudante.js';
@@ -70,7 +71,8 @@ export function completarDadosInstitucionais(termo) {
     nome: String(atuais.nome || '').trim() || configurados.nome,
     campus: String(atuais.campus || '').trim() || configurados.campus,
     cnpj: String(atuais.cnpj || '').trim() || configurados.cnpj,
-    representante: String(atuais.representante || '').trim() || configurados.representante
+    representante:
+      String(atuais.representante || '').trim() || configurados.representante
   };
   return termo;
 }
@@ -319,7 +321,8 @@ export default class TermoController {
       if (!estudante.dataNascimento)
         return renderizarPaginaTermos(req, res, {
           erros: {
-            geral: 'Informe sua data de nascimento no perfil antes de solicitar o termo.'
+            geral:
+              'Informe sua data de nascimento no perfil antes de solicitar o termo.'
           },
           valores: req.body,
           status: 422
@@ -337,6 +340,7 @@ export default class TermoController {
         });
       const vaga = candidatura.vaga;
       if (
+        !modoGravacaoAtivo() &&
         vaga.modalidadeEstagio === 'OBRIGATORIO' &&
         Number(estudante.semestre || 0) <
           Number(estudante.curso.regrasEstagio?.periodoMinimoObrigatorio || 1)
@@ -508,7 +512,10 @@ export default class TermoController {
   }
 
   static async corrigirRascunho(req, res) {
-    if (formularioAlteraSeguro(req.body) || Object.hasOwn(req.body, 'seguroResponsavel'))
+    if (
+      formularioAlteraSeguro(req.body) ||
+      Object.hasOwn(req.body, 'seguroResponsavel')
+    )
       return res.status(403).render('erro/403');
     const termo = req.termo;
     if (!['RASCUNHO', 'AGUARDANDO_ASSINATURAS', 'REPROVADO'].includes(termo.status))
@@ -587,7 +594,9 @@ export default class TermoController {
     const anterior = termo.seguro.toObject();
     const normalizar = (dados) =>
       Object.keys(seguro).map((campo) =>
-        campo.startsWith('vigencia') ? new Date(dados[campo]).toISOString() : dados[campo]
+        campo.startsWith('vigencia')
+          ? new Date(dados[campo]).toISOString()
+          : dados[campo]
       );
     const alterado =
       !anterior.vigenciaInicio ||
@@ -727,7 +736,8 @@ export default class TermoController {
     if (!termo || !arquivo)
       return falhar('Selecione um termo aprovado e o PDF do aditivo assinado.');
     for (const pdf of [arquivo, autorizacao].filter(Boolean)) {
-      if (!(await uploadEhPdf(pdf))) return falhar('Envie PDFs válidos para o aditivo.');
+      if (!(await uploadEhPdf(pdf)))
+        return falhar('Envie PDFs válidos para o aditivo.');
     }
     const errosDatas = {
       ...errosAssinaturasFormulario(req.body),
@@ -742,14 +752,17 @@ export default class TermoController {
     const assinaturas = assinaturasDoFormulario(req.body);
     const papeis = papeisObrigatoriosTce(termo);
     const dataEfeito = new Date(req.body.dataEfeito);
+    const gravacao = modoGravacaoAtivo();
     if (
       !dataValida(req.body.dataEfeito) ||
       !dataValida(req.body.periodoFim) ||
-      dataEfeito.getTime() !== inicioDoDiaInstitucional().getTime() ||
+      (!gravacao && dataEfeito.getTime() !== inicioDoDiaInstitucional().getTime()) ||
       dataEfeito > new Date(req.body.periodoFim)
     )
       return falhar(
-        'Registre o aditivo no dia de início dos efeitos, sem retroagir, e antes do novo fim do estágio.'
+        gravacao
+          ? 'Informe datas válidas: o efeito do aditivo não pode ultrapassar o novo fim do estágio.'
+          : 'Registre o aditivo no dia de início dos efeitos, sem retroagir, e antes do novo fim do estágio.'
       );
     if (
       papeis.some(
@@ -760,7 +773,7 @@ export default class TermoController {
               a.nome &&
               a.funcao &&
               dataValida(a.dataAssinatura) &&
-              new Date(a.dataAssinatura) < dataEfeito
+              (gravacao || new Date(a.dataAssinatura) < dataEfeito)
           )
       )
     )
@@ -807,7 +820,8 @@ export default class TermoController {
         'O responsável pelo seguro deve propor a nova cobertura no formulário de seguro antes do aditivo.'
       );
     proposto.planoAtividades = String(req.body.planoAtividades || '').trim();
-    proposto.validacoesInstitucionais.periodoSemAulas = req.body.periodoSemAulas === 'on';
+    proposto.validacoesInstitucionais.periodoSemAulas =
+      req.body.periodoSemAulas === 'on';
     if (autorizacao)
       proposto.excecaoInstitucional = {
         autorizacao: metadadosUpload(autorizacao),
@@ -828,7 +842,10 @@ export default class TermoController {
       proposto.jornada.horarioFim <= proposto.jornada.horarioInicio
     )
       return falhar(erro || 'Confira atividades e horários do aditivo.');
-    const documento = { ...metadadosUpload(arquivo), enviadoPor: req.session.usuario.id };
+    const documento = {
+      ...metadadosUpload(arquivo),
+      enviadoPor: req.session.usuario.id
+    };
     const dadosNovos = {
       periodo: proposto.periodo,
       jornada: proposto.jornada,
@@ -981,7 +998,12 @@ export default class TermoController {
     }
     if (!(await uploadEhPdf(req.file))) {
       await limparUploads(req);
-      return voltarComErro(req, res, 'O arquivo do TCE não é um PDF válido.', '/termos');
+      return voltarComErro(
+        req,
+        res,
+        'O arquivo do TCE não é um PDF válido.',
+        '/termos'
+      );
     }
     const errosDatas = errosAssinaturasFormulario(req.body);
     if (Object.keys(errosDatas).length) {
@@ -1235,7 +1257,8 @@ export default class TermoController {
         'restricoesMenor',
         'requisitosAcademicosPpc'
       ];
-      termo.validacoesInstitucionais.periodoSemAulas = req.body.periodoSemAulas === 'on';
+      termo.validacoesInstitucionais.periodoSemAulas =
+        req.body.periodoSemAulas === 'on';
       const regra = validarRegrasTermo(termo, { conferenciaFinal: true });
       if (regra) return voltarComErro(req, res, regra, '/termos');
       if (confirmacoes.some((campo) => req.body[campo] !== 'on'))
@@ -1389,14 +1412,20 @@ export default class TermoController {
         'O TCE assinado, os signatários e os documentos obrigatórios precisam estar validados.',
         '/termos'
       );
-    if (new Date(termo.periodo.fim) < inicioDoDiaInstitucional())
+    if (
+      !modoGravacaoAtivo() &&
+      new Date(termo.periodo.fim) < inicioDoDiaInstitucional()
+    )
       return voltarComErro(
         req,
         res,
         'A vigência prevista já encerrou. Formalize um aditivo antes de iniciar.',
         '/termos'
       );
-    if (new Date(termo.periodo.inicio) > inicioDoDiaInstitucional())
+    if (
+      !modoGravacaoAtivo() &&
+      new Date(termo.periodo.inicio) > inicioDoDiaInstitucional()
+    )
       return voltarComErro(
         req,
         res,
@@ -1461,7 +1490,9 @@ export default class TermoController {
       req.body.cargaHorariaCumprida === undefined
         ? undefined
         : Number(req.body.cargaHorariaCumprida);
-    const minimo = Number(termo.curso?.regrasEstagio?.cargaHorariaObrigatoriaMinima || 0);
+    const minimo = Number(
+      termo.curso?.regrasEstagio?.cargaHorariaObrigatoriaMinima || 0
+    );
     if (
       (horas !== undefined || termo.modalidade === 'OBRIGATORIO') &&
       (!Number.isFinite(horas) || horas < 0)
@@ -1472,7 +1503,7 @@ export default class TermoController {
         'Informe uma carga cumprida válida, igual ou maior que zero.',
         '/termos'
       );
-    if (termo.modalidade === 'OBRIGATORIO' && horas < minimo)
+    if (!modoGravacaoAtivo() && termo.modalidade === 'OBRIGATORIO' && horas < minimo)
       return voltarComErro(
         req,
         res,

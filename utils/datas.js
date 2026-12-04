@@ -1,3 +1,5 @@
+import { modoGravacaoAtivo } from './modoGravacao.js';
+
 const FUSO_INSTITUCIONAL = 'America/Sao_Paulo';
 
 export function dataValida(valor) {
@@ -9,7 +11,9 @@ export function dataValida(valor) {
     /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.\d{1,9})?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
   );
   return Boolean(
-    instante && dataCivilValida(instante[1]) && Number.isFinite(new Date(valor).getTime())
+    instante &&
+    dataCivilValida(instante[1]) &&
+    Number.isFinite(new Date(valor).getTime())
   );
 }
 
@@ -26,7 +30,9 @@ export function dataCivilValida(valor) {
 export function diaCivil(valor) {
   if (typeof valor === 'string') return dataCivilValida(valor) ? valor : null;
   const dia =
-    valor instanceof Date && dataValida(valor) ? valor.toISOString().slice(0, 10) : null;
+    valor instanceof Date && dataValida(valor)
+      ? valor.toISOString().slice(0, 10)
+      : null;
   return dataCivilValida(dia) ? dia : null;
 }
 
@@ -85,5 +91,5 @@ export function inicioDoDiaInstitucional(
 export function prazoAindaValido(prazo, referencia = new Date()) {
   if (!dataValida(prazo)) return false;
   const dataPrazo = new Date(prazo);
-  return dataPrazo >= inicioDoDiaInstitucional(referencia);
+  return modoGravacaoAtivo() || dataPrazo >= inicioDoDiaInstitucional(referencia);
 }

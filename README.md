@@ -176,6 +176,14 @@ Aplique somente após conferir a simulação. O remapeamento procura o mesmo cam
 
 Reinicie com `UPLOAD_STORAGE=mongo` para novos envios. O conteúdo no GridFS fica na mesma base, acessível pelas rotas que conferem as permissões. No modo local, copiar o código não compartilha o disco nem corrige caminhos antigos. Não publique `uploads/` como pasta estática nem remova as cópias antes de verificar migração e backup.
 
+## Modo de gravação
+
+O modo de gravação permanece disponível e é desativado por padrão. Para ativá-lo, configure `MODO_GRAVACAO=true` no `.env` e reinicie o servidor. Para voltar às regras normais, use `MODO_GRAVACAO=false` e reinicie. Escolha explicitamente uma base separada em `MONGODB_URI`: ativar o modo não troca o banco nem cria dados fictícios.
+
+Quando ativo, flexibiliza prazos de vagas, vigência de convênios aprovados, período acadêmico mínimo, frequência de 30 dias, antecedência do termo, previsão de conclusão, duração, abrangência temporal do seguro, efeitos dos aditivos, início previsto e carga mínima para encerramento. O domínio reservado `gravacao.example.test` é aceito no cadastro estudantil somente nesse modo; não é um destino real de e-mail. As rotinas continuam criando lembretes, mas não fecham vagas nem marcam convênios como vencidos. Configure o mesmo ambiente nos processos agendados.
+
+O modo não dispensa sessão, confirmação de e-mail, aprovação da empresa, permissões, CSRF, vínculos, documentos exigidos, valores de cobertura ou datas válidas e ordenadas. Assinaturas, nascimento e ingresso efetivo continuam sem aceitar datas futuras. Processos e execuções registram tecnicamente o uso do modo; as páginas não exibem indicadores de gravação. Vagas já fechadas e convênios vencidos não são reativados automaticamente.
+
 ## Regras e responsabilidades
 
 As regras acadêmicas e temporais são aplicadas no servidor, inclusive em requisições diretas. Prazo de vaga e vigência do convênio consideram o dia institucional. Assinaturas, nascimento e ingresso efetivo não aceitam futuro; datas previstas podem ser futuras, mantendo ordem e demais requisitos.

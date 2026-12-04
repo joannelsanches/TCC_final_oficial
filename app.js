@@ -28,6 +28,7 @@ import { restringirSessaoPendente } from './middlewares/autenticacao.js';
 import { emailConfirmado } from './utils/verificacaoEmail.js';
 import { avatarDoUsuario } from './services/avatar.js';
 import { inicioDoDiaInstitucional } from './utils/datas.js';
+import { modoGravacaoAtivo } from './utils/modoGravacao.js';
 import { podePreencherSeguro } from './utils/permissoesTermo.js';
 import { pendenciaSeguro } from './utils/seguroTermo.js';
 import { NOME_CAMPUS } from './utils/escopoInstitucional.js';
@@ -51,6 +52,7 @@ Object.assign(app.locals, {
   avatarUsuario: {},
   mensagem: null,
   notificacoesNaoLidas: 0,
+  modoGravacao: false,
   sessaoRestrita: false,
   semServicosExternos: false
 });
@@ -89,8 +91,11 @@ app.use(restringirSessaoPendente);
 app.use(async (req, res, next) => {
   try {
     res.locals.usuarioLogado = req.session.usuario || null;
+    res.locals.modoGravacao = modoGravacaoAtivo();
     res.locals.sessaoRestrita = Boolean(req.usuario && !emailConfirmado(req.usuario));
-    res.locals.hojeInstitucional = inicioDoDiaInstitucional().toISOString().slice(0, 10);
+    res.locals.hojeInstitucional = inicioDoDiaInstitucional()
+      .toISOString()
+      .slice(0, 10);
     res.locals.formatarInstante = (data) =>
       data
         ? new Date(data).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
@@ -110,7 +115,10 @@ app.use(async (req, res, next) => {
     res.locals.formatarData = (data) =>
       data ? new Date(data).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—';
     res.locals.formatarMoeda = (valor) =>
-      Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      Number(valor || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
     res.locals.formatarEndereco = formatarEndereco;
     res.locals.formatarLocalizacaoResumida = formatarLocalizacaoResumida;
     res.locals.formatarCep = formatarCep;

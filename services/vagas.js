@@ -7,12 +7,13 @@ import Notificacao from '../models/Notificacao.js';
 import { removerArquivoSeguro } from '../utils/arquivos.js';
 import { campusBageId } from '../utils/campus.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
+import { filtroDePrazo } from '../utils/modoGravacao.js';
 
 export const filtroVagasPublicas = (data = new Date()) => ({
   status: 'ABERTA',
   arquivada: { $ne: true },
   campus: campusBageId(),
-  prazo: { $type: 'date', $gte: inicioDoDiaInstitucional(data) }
+  prazo: { $type: 'date', ...filtroDePrazo({ $gte: inicioDoDiaInstitucional(data) }) }
 });
 
 export async function excluirOuArquivarVaga(vaga, usuarioId) {

@@ -1,6 +1,7 @@
 import { limiteJornada } from './regrasEstagio.js';
 import { dataValida, inicioDoDiaInstitucional, erroDataCivil } from './datas.js';
 import { erroDatasAssinaturas } from './assinaturas.js';
+import { modoGravacaoAtivo } from './modoGravacao.js';
 import { validarSeguroTermo } from './seguroTermo.js';
 
 export function idadeNaData(nascimento, data) {
@@ -50,6 +51,7 @@ export function validarRegrasTermo(
     permitirSeguroPendente = false
   } = {}
 ) {
+  const gravacao = modoGravacaoAtivo();
   const inicio = new Date(termo.periodo?.inicio),
     fim = new Date(termo.periodo?.fim);
   if (
@@ -68,6 +70,7 @@ export function validarRegrasTermo(
   }
   if (
     validarDatasAssinaturas &&
+    !gravacao &&
     (termo.assinaturas || []).some((item) => new Date(item.dataAssinatura) >= inicio)
   )
     return 'As assinaturas devem ser anteriores ao início do estágio.';
@@ -153,11 +156,14 @@ export function validarRegrasTermo(
       return 'Estágio não obrigatório exige bolsa e auxílio-transporte.';
     if (!dataValida(estudante?.dataInicioCurso))
       return 'Informe uma data de ingresso válida no perfil do estudante.';
-    if (new Date(estudante.dataInicioCurso).getTime() + 30 * 86400000 > inicio.getTime())
+    if (
+      !gravacao &&
+      new Date(estudante.dataInicioCurso).getTime() + 30 * 86400000 > inicio.getTime()
+    )
       return 'O estágio não obrigatório exige ao menos 30 dias de frequência desde o ingresso (art. 20).';
     if (!dataValida(estudante?.previsaoConclusaoCurso))
       return 'Informe uma previsão de conclusão válida no perfil do estudante.';
-    if (fim > new Date(estudante.previsaoConclusaoCurso))
+    if (!gravacao && fim > new Date(estudante.previsaoConclusaoCurso))
       return 'A vigência não pode ultrapassar a previsão de conclusão do curso (art. 17).';
     if (
       !Number.isInteger(estudante?.disciplinasEmCurso) ||
@@ -165,6 +171,7 @@ export function validarRegrasTermo(
     )
       return 'O estágio não obrigatório exige matrícula em pelo menos uma disciplina (art. 16).';
     if (
+      !gravacao &&
       fim > adicionarMeses(inicio, 24) &&
       !termo.excecaoInstitucional?.necessidadesEspecificas
     )
@@ -172,6 +179,7 @@ export function validarRegrasTermo(
   } else if (termo.modalidade === 'OBRIGATORIO') {
     const max = termo.excecaoInstitucional?.prorrogacaoAutorizada ? 18 : 12;
     if (
+      !gravacao &&
       fim > adicionarMeses(inicio, max) &&
       !termo.excecaoInstitucional?.necessidadesEspecificas
     )
@@ -183,7 +191,7 @@ export function validarRegrasTermo(
   if (erroSeguro) return erroSeguro;
   if (termo.periodicidadeRelatoriosMeses > 6 || termo.periodicidadeRelatoriosMeses < 1)
     return 'Relatórios devem ser previstos em intervalo máximo de seis meses.';
-  if (conferirAntecedencia) {
+  if (conferirAntecedencia && !gravacao) {
     const feriados = String(process.env.FERIADOS_INSTITUCIONAIS || '')
       .split(',')
       .filter(Boolean);

@@ -1,3 +1,5 @@
+import { emailDeGravacaoPermitido } from './modoGravacao.js';
+
 export const somenteNumeros = (valor = '') => String(valor).replace(/\D/g, '');
 
 function validarDocumento(valor, tamanho) {
@@ -35,6 +37,7 @@ export function emailValido(email) {
 
 export function emailInstitucionalValido(email) {
   if (!emailValido(email)) return false;
+  if (emailDeGravacaoPermitido(email)) return true;
   const dominios = (
     process.env.DOMINIOS_INSTITUCIONAIS || 'ifsul.edu.br,academico.ifsul.edu.br'
   )
@@ -44,9 +47,9 @@ export function emailInstitucionalValido(email) {
   const dominio = String(email).toLowerCase().split('@')[1];
   return Boolean(
     dominio &&
-      dominios.some(
-        (permitido) => dominio === permitido || dominio.endsWith(`.${permitido}`)
-      )
+    dominios.some(
+      (permitido) => dominio === permitido || dominio.endsWith(`.${permitido}`)
+    )
   );
 }
 

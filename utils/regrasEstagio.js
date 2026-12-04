@@ -1,4 +1,5 @@
 import { dataValida, prazoAindaValido } from './datas.js';
+import { modoGravacaoAtivo } from './modoGravacao.js';
 
 function minutos(horario) {
   if (!/^\d{2}:\d{2}$/.test(String(horario || ''))) return null;
@@ -13,7 +14,10 @@ export function limiteJornada(cursos = []) {
     regras.length > 0 && regras.every((regra) => regra.permiteJornada40h === true);
   const limiteDiario = todosPermitem40
     ? Math.min(...regras.map((regra) => Number(regra.cargaHorariaDiariaMaxima || 8)), 8)
-    : Math.min(...regras.map((regra) => Number(regra.cargaHorariaDiariaMaxima || 6)), 6);
+    : Math.min(
+        ...regras.map((regra) => Number(regra.cargaHorariaDiariaMaxima || 6)),
+        6
+      );
   const limiteSemanal = todosPermitem40
     ? Math.min(
         ...regras.map((regra) => Number(regra.cargaHorariaSemanalMaxima || 40)),
@@ -27,6 +31,7 @@ export function limiteJornada(cursos = []) {
 }
 
 export function validarDadosEstagio(dados, cursos = []) {
+  const gravacao = modoGravacaoAtivo();
   const obrigatorios = [
     'titulo',
     'descricao',
@@ -58,18 +63,23 @@ export function validarDadosEstagio(dados, cursos = []) {
     return 'Preveja a redução de jornada pelo menos à metade durante avaliações escolares (Lei 11.788/2008, art. 10, §2º).';
   const inicio = new Date(dados.periodoInicio);
   const fim = new Date(dados.periodoFim);
-  if (!dataValida(dados.periodoInicio) || !dataValida(dados.periodoFim) || fim <= inicio)
+  if (
+    !dataValida(dados.periodoInicio) ||
+    !dataValida(dados.periodoFim) ||
+    fim <= inicio
+  )
     return 'O período previsto do estágio é inválido.';
   const doisAnos = new Date(inicio);
   doisAnos.setFullYear(doisAnos.getFullYear() + 2);
-  if (fim > doisAnos)
+  if (!gravacao && fim > doisAnos)
     return 'O período na mesma concedente não pode ultrapassar dois anos.';
   const umAno = new Date(inicio);
   umAno.setFullYear(umAno.getFullYear() + 1);
-  if (dados.modalidadeEstagio === 'OBRIGATORIO' && fim > umAno)
+  if (!gravacao && dados.modalidadeEstagio === 'OBRIGATORIO' && fim > umAno)
     return 'A oferta de estágio obrigatório deve prever até 12 meses; prorrogações exigem autorização no processo do termo.';
   if (!dataValida(dados.prazo)) return 'Informe um prazo de candidatura válido.';
-  if (!prazoAindaValido(dados.prazo)) return 'O prazo da vaga não pode estar encerrado.';
+  if (!prazoAindaValido(dados.prazo))
+    return 'O prazo da vaga não pode estar encerrado.';
   if (new Date(dados.prazo) >= inicio)
     return 'O prazo de candidatura deve ser anterior ao início previsto do estágio.';
   if (

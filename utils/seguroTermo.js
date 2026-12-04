@@ -1,4 +1,5 @@
 import { dataValida } from './datas.js';
+import { modoGravacaoAtivo } from './modoGravacao.js';
 
 export function responsaveisSeguroPermitidos(termo) {
   return termo.modalidade === 'OBRIGATORIO' && Number(termo.bolsa || 0) === 0
@@ -10,11 +11,11 @@ export function seguroCompleto(termo) {
   const seguro = termo.seguro || {};
   return Boolean(
     seguro.seguradora &&
-      seguro.numeroApolice &&
-      Number.isFinite(seguro.coberturaMorteAcidental) &&
-      Number.isFinite(seguro.coberturaInvalidez) &&
-      seguro.vigenciaInicio &&
-      seguro.vigenciaFim
+    seguro.numeroApolice &&
+    Number.isFinite(seguro.coberturaMorteAcidental) &&
+    Number.isFinite(seguro.coberturaInvalidez) &&
+    seguro.vigenciaInicio &&
+    seguro.vigenciaFim
   );
 }
 
@@ -41,8 +42,9 @@ export function validarSeguroTermo(termo, { permitirPendente = false } = {}) {
   )
     return 'Informe datas válidas para o seguro, com término igual ou posterior ao início.';
   if (
-    new Date(seguro.vigenciaInicio) > new Date(termo.periodo.inicio) ||
-    new Date(seguro.vigenciaFim) < new Date(termo.periodo.fim)
+    !modoGravacaoAtivo() &&
+    (new Date(seguro.vigenciaInicio) > new Date(termo.periodo.inicio) ||
+      new Date(seguro.vigenciaFim) < new Date(termo.periodo.fim))
   )
     return 'O seguro deve cobrir toda a vigência do estágio.';
   return '';

@@ -1,3 +1,5 @@
+import { modoGravacaoAtivo } from './modoGravacao.js';
+
 export function filtroTermosAvaliaveis(vinculos = {}) {
   return {
     ...vinculos,
@@ -40,7 +42,8 @@ export function registrarHistoricoStatus(
     status,
     data: new Date(),
     alteradoPor: alteradoPor || undefined,
-    observacao: String(observacao || '').trim()
+    observacao: String(observacao || '').trim(),
+    modoGravacao: modoGravacaoAtivo()
   });
 }
 
@@ -93,8 +96,11 @@ export function montarLinhaTempoEstagio(candidatura, termo = null) {
     marcar(
       etapas[1],
       candidatura.status === 'CANCELADO' ? 'INTERROMPIDA' : 'REJEITADA',
-      candidatura.status === 'CANCELADO' ? 'Cancelada pelo estudante' : 'Não selecionado',
-      candidatura.dataCancelamento || dataStatus(historicoCandidatura, candidatura.status)
+      candidatura.status === 'CANCELADO'
+        ? 'Cancelada pelo estudante'
+        : 'Não selecionado',
+      candidatura.dataCancelamento ||
+        dataStatus(historicoCandidatura, candidatura.status)
     );
     return etapas;
   }
@@ -169,7 +175,9 @@ export function montarLinhaTempoEstagio(candidatura, termo = null) {
     marcar(
       etapas[5],
       termo.situacaoEstagio === 'ENCERRADO' ? 'CONCLUIDA' : 'INTERROMPIDA',
-      termo.situacaoEstagio === 'ENCERRADO' ? 'Estágio encerrado' : 'Estágio rescindido',
+      termo.situacaoEstagio === 'ENCERRADO'
+        ? 'Estágio encerrado'
+        : 'Estágio rescindido',
       termo.dataEncerramento
     );
   } else {

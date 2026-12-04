@@ -6,6 +6,7 @@ import ExecucaoRotina from '../models/ExecucaoRotina.js';
 import { criarNotificacao } from './notificacoes.js';
 import { montarChecklistDocumentos } from '../utils/documentosTermo.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
+import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -39,6 +40,7 @@ async function adquirirLock(agora) {
           bloqueadoAte,
           ultimoInicio: agora,
           resultado: {
+            modoGravacao: modoGravacaoAtivo(),
             vagasFechadas: 0,
             conveniosVencidos: 0,
             avisosCriados: 0,
@@ -65,6 +67,7 @@ async function avisar(dados, resultado) {
 }
 
 async function fecharVagas(hoje, resultado) {
+  if (modoGravacaoAtivo()) return;
   const vagas = await Vaga.find({
     arquivada: { $ne: true },
     status: 'ABERTA',
@@ -72,7 +75,12 @@ async function fecharVagas(hoje, resultado) {
   }).populate({ path: 'empresa', populate: 'usuario' });
   for (const vaga of vagas) {
     const atualizada = await Vaga.findOneAndUpdate(
-      { _id: vaga._id, arquivada: { $ne: true }, status: 'ABERTA', prazo: { $lt: hoje } },
+      {
+        _id: vaga._id,
+        arquivada: { $ne: true },
+        status: 'ABERTA',
+        prazo: { $lt: hoje }
+      },
       {
         $set: {
           status: 'FECHADA',
@@ -107,17 +115,24 @@ async function fecharVagas(hoje, resultado) {
 }
 
 async function atualizarConvenios(hoje, resultado) {
-  const convenios = await Convenio.find({
-    arquivado: { $ne: true },
-    status: 'ATIVO',
-    dataFinal: { $lt: hoje }
-  }).populate({ path: 'empresa', populate: 'usuario' });
+  const convenios = modoGravacaoAtivo()
+    ? []
+    : await Convenio.find({
+        arquivado: { $ne: true },
+        status: 'ATIVO',
+        dataFinal: { $lt: hoje }
+      }).populate({ path: 'empresa', populate: 'usuario' });
   const administradores = await Usuario.find({ tipo: 'ADMIN', ativo: true }).distinct(
     '_id'
   );
   for (const convenio of convenios) {
     const atualizado = await Convenio.findOneAndUpdate(
-      { _id: convenio._id, arquivado: { $ne: true }, status: 'ATIVO', dataFinal: { $lt: hoje } },
+      {
+        _id: convenio._id,
+        arquivado: { $ne: true },
+        status: 'ATIVO',
+        dataFinal: { $lt: hoje }
+      },
       {
         $set: { status: 'VENCIDO' },
         $push: {
@@ -264,6 +279,7 @@ export async function executarAtualizacaoPrazos({ agora = new Date() } = {}) {
   const lock = await adquirirLock(agora);
   if (!lock) return { executada: false, motivo: 'ROTINA_EM_EXECUCAO' };
   const resultado = {
+    modoGravacao: modoGravacaoAtivo(),
     vagasFechadas: 0,
     conveniosVencidos: 0,
     avisosCriados: 0,
