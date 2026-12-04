@@ -73,7 +73,9 @@ export default class VerificacaoEmailController {
 
   static async confirmar(req, res) {
     semCache(res);
-    const resultado = await confirmarEmail(req.body?.token, { usuarioDaSessao: req.usuario });
+    const resultado = await confirmarEmail(req.body?.token, {
+      usuarioDaSessao: req.usuario
+    });
     if (resultado.estado !== 'CONFIRMADO') {
       const status =
         resultado.estado === 'OUTRA_CONTA'
@@ -90,7 +92,11 @@ export default class VerificacaoEmailController {
       try {
         await iniciarSessao(req, resultado.usuario);
       } catch {
-        mensagem(req, 'sucesso', 'E-mail confirmado. Entre novamente para acessar sua conta.');
+        mensagem(
+          req,
+          'sucesso',
+          'E-mail confirmado. Entre novamente para acessar sua conta.'
+        );
         return res.redirect('/login');
       }
       mensagem(

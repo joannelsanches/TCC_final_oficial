@@ -26,7 +26,10 @@ const salvarSessao = (req) =>
 function identidadePendente(req) {
   const dados = req.session.cadastroGoogle;
   const idade = Date.now() - dados?.confirmadaEm;
-  return dados && Number.isFinite(idade) && idade >= 0 && idade < DURACAO_AUTENTICACAO_GOOGLE_MS
+  return dados &&
+    Number.isFinite(idade) &&
+    idade >= 0 &&
+    idade < DURACAO_AUTENTICACAO_GOOGLE_MS
     ? dados
     : null;
 }
@@ -69,7 +72,9 @@ export default class GoogleAuthController {
       return res.redirect(url);
     } catch {
       return res.status(503).render('auth/login', {
-        erros: { geral: 'Não foi possível iniciar o acesso com Google. Tente novamente.' },
+        erros: {
+          geral: 'Não foi possível iniciar o acesso com Google. Tente novamente.'
+        },
         valores: {}
       });
     }
@@ -130,7 +135,9 @@ export default class GoogleAuthController {
             : '/cadastro'
         );
       }
-      return res.status(400).render('auth/login', { erros: { geral: texto }, valores: {} });
+      return res
+        .status(400)
+        .render('auth/login', { erros: { geral: texto }, valores: {} });
     }
   }
 
@@ -138,7 +145,11 @@ export default class GoogleAuthController {
     const identidade = identidadePendente(req);
     if (!identidade) {
       delete req.session.cadastroGoogle;
-      mensagem(req, 'aviso', 'Confirme sua conta Google novamente para concluir o cadastro.');
+      mensagem(
+        req,
+        'aviso',
+        'Confirme sua conta Google novamente para concluir o cadastro.'
+      );
       return res.redirect('/login');
     }
     const tipo = req.query.tipo || identidade.tipoCadastro;

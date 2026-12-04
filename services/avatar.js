@@ -19,7 +19,11 @@ export async function avatarDoUsuario(usuario) {
       'fotoPerfil updatedAt'
     );
     if (estudante)
-      src = urlImagem(estudante, estudante.fotoPerfil, `estudantes/${estudante._id}/foto`);
+      src = urlImagem(
+        estudante,
+        estudante.fotoPerfil,
+        `estudantes/${estudante._id}/foto`
+      );
   } else if (usuario.tipo === 'EMPRESA') {
     const empresa = await Empresa.findOne({ usuario: usuario._id }).select(
       'logo nomeFantasia updatedAt'

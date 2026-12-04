@@ -20,14 +20,13 @@ import {
 import Notificacao from './models/Notificacao.js';
 import { prepararCsrf, protegerCsrf } from './middlewares/csrf.js';
 import RotinaRoutes from './routes/RotinaRoutes.js';
-import { MongoSessionStore } from './services/sessoes.js';
+import { MongoSessionStore, nomeCookieSessao } from './services/sessoes.js';
 import { envolverRotasAsync } from './utils/rotasAsync.js';
 import { podeGerenciarExclusoes } from './middlewares/permissoes.js';
 import { carregarUsuario } from './services/autenticacao.js';
 import { restringirSessaoPendente } from './middlewares/autenticacao.js';
 import { emailConfirmado } from './utils/verificacaoEmail.js';
 import { avatarDoUsuario } from './services/avatar.js';
-import { modoGravacaoAtivo } from './utils/modoGravacao.js';
 import { inicioDoDiaInstitucional } from './utils/datas.js';
 import { podePreencherSeguro } from './utils/permissoesTermo.js';
 import { pendenciaSeguro } from './utils/seguroTermo.js';
@@ -52,12 +51,15 @@ Object.assign(app.locals, {
   avatarUsuario: {},
   mensagem: null,
   notificacoesNaoLidas: 0,
-  modoGravacao: false,
   sessaoRestrita: false,
   semServicosExternos: false
 });
 
 app.use(envolverRotasAsync(RotinaRoutes));
+app.use('/login', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use('/recuperar-senha', (req, res, next) => {
   protegerPaginaRecuperacao(res);
   next();
@@ -67,6 +69,7 @@ app.use(express.json());
 app.use(express.static(join(__dirname, 'public')));
 app.use(
   session({
+    name: nomeCookieSessao(),
     store: process.env.MONGODB_URI ? new MongoSessionStore() : undefined,
     secret: segredoSessao || 'somente-desenvolvimento-troque-no-env',
     resave: false,
@@ -87,7 +90,6 @@ app.use(async (req, res, next) => {
   try {
     res.locals.usuarioLogado = req.session.usuario || null;
     res.locals.sessaoRestrita = Boolean(req.usuario && !emailConfirmado(req.usuario));
-    res.locals.modoGravacao = modoGravacaoAtivo();
     res.locals.hojeInstitucional = inicioDoDiaInstitucional().toISOString().slice(0, 10);
     res.locals.formatarInstante = (data) =>
       data
@@ -117,7 +119,8 @@ app.use(async (req, res, next) => {
     res.locals.montarChecklistDocumentos = montarChecklistDocumentos;
     res.locals.tiposDocumentoParaEnvio = (termo, opcoes) =>
       tiposDocumentoParaEnvio(termo, req.session.usuario, opcoes);
-    res.locals.podePreencherSeguro = (termo) => podePreencherSeguro(termo, req.session.usuario);
+    res.locals.podePreencherSeguro = (termo) =>
+      podePreencherSeguro(termo, req.session.usuario);
     res.locals.pendenciaSeguro = pendenciaSeguro;
     res.locals.rotulosDocumentos = ROTULOS_DOCUMENTOS;
     res.locals.iniciais = (nome = '') =>

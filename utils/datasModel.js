@@ -7,7 +7,8 @@ export function aplicarDatasCivis(schema, campos) {
     caminho.options.dataCivil = opcoes;
     caminho.set(function (valor) {
       if (valor === '' || valor === null || valor === undefined) return undefined;
-      if (!dataValida(valor)) throw new Error(`${opcoes.rotulo} deve ser uma data válida.`);
+      if (!dataValida(valor))
+        throw new Error(`${opcoes.rotulo} deve ser uma data válida.`);
       const data = valor instanceof Date ? valor : new Date(valor);
       if (this?.$__) {
         const erro = erroDataCivil(data, opcoes);
@@ -17,7 +18,8 @@ export function aplicarDatasCivis(schema, campos) {
     });
     caminho.validate({
       validator(valor) {
-        if (this.isNew === false && this.isModified && !this.isModified(campo)) return true;
+        if (this.isNew === false && this.isModified && !this.isModified(campo))
+          return true;
         return !erroDataCivil(valor, { ...opcoes, opcional: true });
       },
       message: opcoes.naoFutura

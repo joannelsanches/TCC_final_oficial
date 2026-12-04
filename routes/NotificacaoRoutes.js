@@ -6,7 +6,12 @@ import { autenticado, autorizar } from '../middlewares/autenticacao.js';
 
 const router = express.Router();
 router.get('/notificacoes', autenticado, NotificacaoController.listar);
-router.post('/notificacoes/:id/ler', autenticado, verificarCsrf, NotificacaoController.ler);
+router.post(
+  '/notificacoes/:id/ler',
+  autenticado,
+  verificarCsrf,
+  NotificacaoController.ler
+);
 router.post(
   '/notificacoes/marcar-todas-lidas',
   autenticado,

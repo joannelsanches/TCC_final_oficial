@@ -6,11 +6,15 @@ import ExecucaoRotina from '../models/ExecucaoRotina.js';
 import { criarNotificacao } from './notificacoes.js';
 import { montarChecklistDocumentos } from '../utils/documentosTermo.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
-import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-export function chaveAvisoIntervalo(tipo, referencia, data = new Date(), intervaloDias = 7) {
+export function chaveAvisoIntervalo(
+  tipo,
+  referencia,
+  data = new Date(),
+  intervaloDias = 7
+) {
   const faixa = Math.floor(
     inicioDoDiaInstitucional(data).getTime() / (Math.max(1, intervaloDias) * DIA_MS)
   );
@@ -35,7 +39,6 @@ async function adquirirLock(agora) {
           bloqueadoAte,
           ultimoInicio: agora,
           resultado: {
-            modoGravacao: modoGravacaoAtivo(),
             vagasFechadas: 0,
             conveniosVencidos: 0,
             avisosCriados: 0,
@@ -62,7 +65,6 @@ async function avisar(dados, resultado) {
 }
 
 async function fecharVagas(hoje, resultado) {
-  if (modoGravacaoAtivo()) return;
   const vagas = await Vaga.find({
     arquivada: { $ne: true },
     status: 'ABERTA',
@@ -70,7 +72,7 @@ async function fecharVagas(hoje, resultado) {
   }).populate({ path: 'empresa', populate: 'usuario' });
   for (const vaga of vagas) {
     const atualizada = await Vaga.findOneAndUpdate(
-      { _id: vaga._id, arquivada: { $ne: true }, status: 'ABERTA' },
+      { _id: vaga._id, arquivada: { $ne: true }, status: 'ABERTA', prazo: { $lt: hoje } },
       {
         $set: {
           status: 'FECHADA',
@@ -105,17 +107,17 @@ async function fecharVagas(hoje, resultado) {
 }
 
 async function atualizarConvenios(hoje, resultado) {
-  const convenios = modoGravacaoAtivo()
-    ? []
-    : await Convenio.find({
-        arquivado: { $ne: true },
-        status: 'ATIVO',
-        dataFinal: { $lt: hoje }
-      }).populate({ path: 'empresa', populate: 'usuario' });
-  const administradores = await Usuario.find({ tipo: 'ADMIN', ativo: true }).distinct('_id');
+  const convenios = await Convenio.find({
+    arquivado: { $ne: true },
+    status: 'ATIVO',
+    dataFinal: { $lt: hoje }
+  }).populate({ path: 'empresa', populate: 'usuario' });
+  const administradores = await Usuario.find({ tipo: 'ADMIN', ativo: true }).distinct(
+    '_id'
+  );
   for (const convenio of convenios) {
     const atualizado = await Convenio.findOneAndUpdate(
-      { _id: convenio._id, arquivado: { $ne: true }, status: 'ATIVO' },
+      { _id: convenio._id, arquivado: { $ne: true }, status: 'ATIVO', dataFinal: { $lt: hoje } },
       {
         $set: { status: 'VENCIDO' },
         $push: {
@@ -129,7 +131,9 @@ async function atualizarConvenios(hoje, resultado) {
     );
     if (!atualizado) continue;
     resultado.conveniosVencidos += 1;
-    const destinatarios = [convenio.empresa?.usuario?._id, ...administradores].filter(Boolean);
+    const destinatarios = [convenio.empresa?.usuario?._id, ...administradores].filter(
+      Boolean
+    );
     for (const destinatario of destinatarios) {
       await avisar(
         {
@@ -157,7 +161,9 @@ async function atualizarConvenios(hoje, resultado) {
     dataFinal: { $gte: hoje, $lte: limite }
   }).populate({ path: 'empresa', populate: 'usuario' });
   for (const convenio of proximos) {
-    const destinatarios = [convenio.empresa?.usuario?._id, ...administradores].filter(Boolean);
+    const destinatarios = [convenio.empresa?.usuario?._id, ...administradores].filter(
+      Boolean
+    );
     for (const destinatario of destinatarios) {
       await avisar(
         {
@@ -233,7 +239,9 @@ async function avisarRelatorios(hoje, resultado) {
       await avisar(
         {
           destinatario,
-          titulo: atrasado ? 'Relatório de estágio atrasado' : 'Prazo de relatório próximo',
+          titulo: atrasado
+            ? 'Relatório de estágio atrasado'
+            : 'Prazo de relatório próximo',
           mensagem: atrasado
             ? 'O relatório periódico do estágio está atrasado.'
             : 'O prazo do próximo relatório periódico está próximo.',
@@ -256,7 +264,6 @@ export async function executarAtualizacaoPrazos({ agora = new Date() } = {}) {
   const lock = await adquirirLock(agora);
   if (!lock) return { executada: false, motivo: 'ROTINA_EM_EXECUCAO' };
   const resultado = {
-    modoGravacao: modoGravacaoAtivo(),
     vagasFechadas: 0,
     conveniosVencidos: 0,
     avisosCriados: 0,
@@ -264,7 +271,12 @@ export async function executarAtualizacaoPrazos({ agora = new Date() } = {}) {
   };
   const hoje = inicioDoDiaInstitucional(agora);
   try {
-    for (const etapa of [fecharVagas, atualizarConvenios, avisarDocumentos, avisarRelatorios]) {
+    for (const etapa of [
+      fecharVagas,
+      atualizarConvenios,
+      avisarDocumentos,
+      avisarRelatorios
+    ]) {
       try {
         await etapa(etapa === avisarDocumentos ? agora : hoje, resultado);
       } catch (erro) {

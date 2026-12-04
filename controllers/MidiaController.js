@@ -31,7 +31,8 @@ export default class MidiaController {
       if (!permitido && usuario.tipo === 'ESTUDANTE') {
         const estudante = await Estudante.findOne({ usuario: usuario.id }).select('_id');
         permitido = Boolean(
-          estudante && (await Candidatura.exists({ estudante: estudante._id, vaga: vaga._id }))
+          estudante &&
+            (await Candidatura.exists({ estudante: estudante._id, vaga: vaga._id }))
         );
       }
       if (!permitido) return res.status(404).end();
@@ -40,10 +41,13 @@ export default class MidiaController {
   }
 
   static async fotoEstudante(req, res) {
-    const estudante = await Estudante.findById(req.params.id).select('usuario fotoPerfil');
+    const estudante = await Estudante.findById(req.params.id).select(
+      'usuario fotoPerfil'
+    );
     if (!estudante) return res.status(404).end();
     let permitido =
-      req.session.usuario.tipo === 'ADMIN' || String(estudante.usuario) === req.session.usuario.id;
+      req.session.usuario.tipo === 'ADMIN' ||
+      String(estudante.usuario) === req.session.usuario.id;
     if (!permitido && req.session.usuario.tipo === 'EMPRESA') {
       const empresa = await Empresa.findOne({ usuario: req.session.usuario.id });
       const vagas = await Vaga.find({ empresa: empresa?._id }).distinct('_id');

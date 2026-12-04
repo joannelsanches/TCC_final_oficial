@@ -1,5 +1,3 @@
-import { modoGravacaoAtivo } from './modoGravacao.js';
-
 export function filtroTermosAvaliaveis(vinculos = {}) {
   return {
     ...vinculos,
@@ -31,14 +29,18 @@ export function podeTransicionarCandidatura(atual, proximo) {
   return proximosStatusCandidatura(atual).includes(proximo);
 }
 
-export function registrarHistoricoStatus(documento, status, alteradoPor, observacao = '') {
+export function registrarHistoricoStatus(
+  documento,
+  status,
+  alteradoPor,
+  observacao = ''
+) {
   if (!Array.isArray(documento.historicoStatus)) documento.historicoStatus = [];
   documento.historicoStatus.push({
     status,
     data: new Date(),
     alteradoPor: alteradoPor || undefined,
-    observacao: String(observacao || '').trim(),
-    modoGravacao: modoGravacaoAtivo()
+    observacao: String(observacao || '').trim()
   });
 }
 
@@ -47,7 +49,14 @@ function dataStatus(historico = [], status) {
 }
 
 function etapa(chave, titulo) {
-  return { chave, titulo, estado: 'PENDENTE', simbolo: '○', descricao: 'Pendente', data: null };
+  return {
+    chave,
+    titulo,
+    estado: 'PENDENTE',
+    simbolo: '○',
+    descricao: 'Pendente',
+    data: null
+  };
 }
 
 function marcar(item, estado, descricao, data = null) {

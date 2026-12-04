@@ -60,10 +60,14 @@ async function renderizarCursos(
   { erros = {}, valores = {}, edicao = null, status = 200 } = {}
 ) {
   const [cursos, areas] = await Promise.all([
-    Curso.find({ campus: campusBageId() }).populate('campus areasRelacionadas').sort('nome'),
+    Curso.find({ campus: campusBageId() })
+      .populate('campus areasRelacionadas')
+      .sort('nome'),
     AreaAtuacao.find().sort('nome')
   ]);
-  return res.status(status).render('admin/cursos', { cursos, areas, erros, valores, edicao });
+  return res
+    .status(status)
+    .render('admin/cursos', { cursos, areas, erros, valores, edicao });
 }
 
 async function validarCurso(body, cursoAtual = null) {
@@ -85,12 +89,15 @@ async function validarCurso(body, cursoAtual = null) {
     const antigas = new Set(
       (cursoAtual?.areasRelacionadas || []).map((area) => String(area?._id || area))
     );
-    const areas = await AreaAtuacao.find({ _id: { $in: dados.areasRelacionadas } }).select(
-      '_id ativo'
+    const areas = await AreaAtuacao.find({
+      _id: { $in: dados.areasRelacionadas }
+    }).select('_id ativo');
+    const permitidas = areas.filter(
+      (area) => area.ativo || antigas.has(String(area._id))
     );
-    const permitidas = areas.filter((area) => area.ativo || antigas.has(String(area._id)));
     if (permitidas.length !== dados.areasRelacionadas.length)
-      erros.areasRelacionadas = 'Selecione somente áreas ativas ou já vinculadas ao curso.';
+      erros.areasRelacionadas =
+        'Selecione somente áreas ativas ou já vinculadas ao curso.';
   }
 
   const regras = dados.regrasEstagio;
@@ -117,7 +124,8 @@ async function validarCurso(body, cursoAtual = null) {
   )
     erros.cargaHorariaSemanalMaxima = 'Informe uma carga semanal entre 1 e 40 horas.';
   if (regras.cargaHorariaSemanalMaxima > regras.cargaHorariaDiariaMaxima * 6)
-    erros.cargaHorariaSemanalMaxima = 'A carga semanal é incompatível com o limite diário.';
+    erros.cargaHorariaSemanalMaxima =
+      'A carga semanal é incompatível com o limite diário.';
   return { erros, dados };
 }
 
@@ -236,7 +244,9 @@ export default class AdminController {
     const convenios = await Convenio.find({
       empresa: { $in: empresas.map((e) => e._id) }
     }).sort('-dataFinal');
-    const ultimoConvenio = Object.fromEntries(convenios.map((c) => [String(c.empresa), c]));
+    const ultimoConvenio = Object.fromEntries(
+      convenios.map((c) => [String(c.empresa), c])
+    );
     res.render('admin/empresas', { empresas, ultimoConvenio });
   }
   static async statusEmpresa(req, res) {
@@ -248,7 +258,11 @@ export default class AdminController {
       return voltarComErro(req, res, 'Tipo de concedente inválido.', '/admin/empresas');
     await Empresa.findByIdAndUpdate(
       req.params.id,
-      { statusCadastro: req.body.status, tipoConcedente, dataValidacaoCadastro: new Date() },
+      {
+        statusCadastro: req.body.status,
+        tipoConcedente,
+        dataValidacaoCadastro: new Date()
+      },
       { runValidators: true }
     );
     mensagem(req, 'sucesso', 'Cadastro da empresa atualizado.');
@@ -355,17 +369,19 @@ export default class AdminController {
   }
 
   static async editarCursoForm(req, res) {
-    const edicao = await Curso.findOne({ _id: req.params.id, campus: campusBageId() }).populate(
-      'campus areasRelacionadas'
-    );
+    const edicao = await Curso.findOne({
+      _id: req.params.id,
+      campus: campusBageId()
+    }).populate('campus areasRelacionadas');
     if (!edicao) return res.status(404).render('erro/404');
     return renderizarCursos(res, { edicao });
   }
 
   static async atualizarCurso(req, res) {
-    const edicao = await Curso.findOne({ _id: req.params.id, campus: campusBageId() }).populate(
-      'campus areasRelacionadas'
-    );
+    const edicao = await Curso.findOne({
+      _id: req.params.id,
+      campus: campusBageId()
+    }).populate('campus areasRelacionadas');
     if (!edicao) return res.status(404).render('erro/404');
     try {
       const { erros, dados } = await validarCurso(req.body, edicao);
@@ -515,7 +531,9 @@ export default class AdminController {
       candidaturas = candidaturas.filter(
         (c) => String(c.estudante?.curso?._id) === req.query.curso
       );
-    const termos = await Termo.find({ candidatura: { $in: candidaturas.map((c) => c._id) } })
+    const termos = await Termo.find({
+      candidatura: { $in: candidaturas.map((c) => c._id) }
+    })
       .select('candidatura status situacaoEstagio dataInicioEfetivo dataEncerramento')
       .lean();
     const termosPorCandidatura = new Map(termos.map((t) => [String(t.candidatura), t]));
@@ -538,15 +556,25 @@ export default class AdminController {
             (empresas.find((e) => String(e._id) === req.query.empresa)?.nomeFantasia ||
               'selecionada')
           : '',
-        req.query.status ? 'Situação: ' + String(req.query.status).replaceAll('_', ' ') : '',
+        req.query.status
+          ? 'Situação: ' + String(req.query.status).replaceAll('_', ' ')
+          : '',
         req.query.inicio ? 'De: ' + req.query.inicio.split('-').reverse().join('/') : '',
         req.query.fim ? 'Até: ' + req.query.fim.split('-').reverse().join('/') : ''
       ].filter(Boolean);
       const pdf = await gerarRelatorioPdf(candidaturas, { filtros });
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', 'attachment; filename="relatorio-startif.pdf"');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="relatorio-startif.pdf"'
+      );
       return res.send(pdf);
     }
-    res.render('admin/relatorios', { candidaturas, cursos, empresas, filtros: req.query });
+    res.render('admin/relatorios', {
+      candidaturas,
+      cursos,
+      empresas,
+      filtros: req.query
+    });
   }
 }

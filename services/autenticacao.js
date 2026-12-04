@@ -15,7 +15,9 @@ export function dadosDaSessao(usuario) {
 
 export function destinoDoUsuario(usuario) {
   if (!emailConfirmado(usuario)) return '/confirmar-email';
-  return { ESTUDANTE: '/estudante', EMPRESA: '/empresa', ADMIN: '/admin' }[usuario.tipo] || '/';
+  return (
+    { ESTUDANTE: '/estudante', EMPRESA: '/empresa', ADMIN: '/admin' }[usuario.tipo] || '/'
+  );
 }
 
 export async function iniciarSessao(req, usuario) {
@@ -49,7 +51,8 @@ export async function carregarUsuario(req, res, next) {
       const usuario = await Usuario.findById(req.session.usuario.id);
       if (
         usuario?.ativo &&
-        Number(req.session.usuario.versaoSessao || 0) === Number(usuario.versaoSessao || 0)
+        Number(req.session.usuario.versaoSessao || 0) ===
+          Number(usuario.versaoSessao || 0)
       ) {
         req.usuario = usuario;
         const pendente = !emailConfirmado(usuario);
@@ -65,7 +68,8 @@ export async function carregarUsuario(req, res, next) {
         );
         req.session.mensagem = {
           tipo: 'aviso',
-          texto: 'Sua sessão foi encerrada. Entre novamente ou procure o setor de estágios.'
+          texto:
+            'Sua sessão foi encerrada. Entre novamente ou procure o setor de estágios.'
         };
       }
     }

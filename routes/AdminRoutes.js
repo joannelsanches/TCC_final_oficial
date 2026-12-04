@@ -8,8 +8,16 @@ const router = express.Router();
 router.use('/admin', autenticado, autorizar('ADMIN'));
 router.get('/admin', AdminController.painel);
 router.get('/admin/usuarios', AdminController.usuarios);
-router.post('/admin/usuarios/:id/alternar', verificarCsrf, AdminController.alternarUsuario);
-router.post('/admin/usuarios/:id/matricula', verificarCsrf, AdminController.alternarMatricula);
+router.post(
+  '/admin/usuarios/:id/alternar',
+  verificarCsrf,
+  AdminController.alternarUsuario
+);
+router.post(
+  '/admin/usuarios/:id/matricula',
+  verificarCsrf,
+  AdminController.alternarMatricula
+);
 router.get('/admin/empresas', AdminController.empresas);
 router.post('/admin/empresas/:id/status', verificarCsrf, AdminController.statusEmpresa);
 router.get('/admin/cadastros', AdminController.cadastros);
@@ -22,7 +30,15 @@ router.post('/admin/cursos', verificarCsrf, AdminController.criarCurso);
 router.get('/admin/cursos/:id/editar', AdminController.editarCursoForm);
 router.post('/admin/cursos/:id/editar', verificarCsrf, AdminController.atualizarCurso);
 router.post('/admin/cursos/:id', verificarCsrf, AdminController.atualizarCurso);
-router.post('/admin/cadastros/:tipo/:id/alternar', verificarCsrf, AdminController.alternarCadastro);
-router.post('/admin/cadastros/:tipo/:id/excluir', verificarCsrf, AdminController.excluirCadastro);
+router.post(
+  '/admin/cadastros/:tipo/:id/alternar',
+  verificarCsrf,
+  AdminController.alternarCadastro
+);
+router.post(
+  '/admin/cadastros/:tipo/:id/excluir',
+  verificarCsrf,
+  AdminController.excluirCadastro
+);
 router.get('/admin/relatorios', AdminController.relatorios);
 export default router;

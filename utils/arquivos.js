@@ -44,7 +44,8 @@ export function removerArquivoSeguro(caminho, nomePasta) {
 export function arquivoSeguroExiste(caminho, nomePasta) {
   if (!caminhoPertenceAPasta(caminho, nomePasta)) return false;
   const id = referenciaGridfs(caminho, nomePasta);
-  if (id) return bucketArquivos().find({ _id: id, 'metadata.pasta': nomePasta }).hasNext();
+  if (id)
+    return bucketArquivos().find({ _id: id, 'metadata.pasta': nomePasta }).hasNext();
   return existsSync(resolve(caminho));
 }
 

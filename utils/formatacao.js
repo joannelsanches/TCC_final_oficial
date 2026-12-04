@@ -6,7 +6,8 @@ function capitalizarParte(parte) {
     .map((trecho) =>
       /^[-']$/u.test(trecho)
         ? trecho
-        : trecho.charAt(0).toLocaleUpperCase('pt-BR') + trecho.slice(1).toLocaleLowerCase('pt-BR')
+        : trecho.charAt(0).toLocaleUpperCase('pt-BR') +
+          trecho.slice(1).toLocaleLowerCase('pt-BR')
     )
     .join('');
 }

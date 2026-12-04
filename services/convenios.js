@@ -1,7 +1,6 @@
 import Convenio from '../models/Convenio.js';
 import { assinaturasConvenioCompletas } from '../utils/assinaturas.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
-import { filtroDePrazo } from '../utils/modoGravacao.js';
 
 export const STATUS_CONVENIO = [
   'RASCUNHO',
@@ -56,14 +55,15 @@ export function filtroGrupoConvenios(grupo = 'andamento', referencia = new Date(
     return {
       status: 'ATIVO',
       arquivado: { $ne: true },
-      dataInicial: { $type: 'date', ...filtroDePrazo({ $lte: hoje }) },
-      dataFinal: { $type: 'date', ...filtroDePrazo({ $gte: hoje }) },
+      dataInicial: { $type: 'date', $lte: hoje },
+      dataFinal: { $type: 'date', $gte: hoje },
       $expr: { $lt: ['$dataInicial', '$dataFinal'] },
       regularizacaoPendente: { $ne: true },
       'pdfAssinado.caminho': { $exists: true, $ne: '' }
     };
   }
-  if (grupo === 'inativos') return { status: { $in: ['INATIVO', 'VENCIDO', 'ARQUIVADO'] } };
+  if (grupo === 'inativos')
+    return { status: { $in: ['INATIVO', 'VENCIDO', 'ARQUIVADO'] } };
   if (grupo === 'todos') return {};
   return {
     $or: [
@@ -113,7 +113,13 @@ export function alteracaoExigeNovaValidacao(original, dados, arquivos = {}) {
   const assinaturas = (lista = []) =>
     [...lista]
       .map((item) =>
-        [item.papel, item.nome, item.funcao, item.entidade, data(item.dataAssinatura)].join('|')
+        [
+          item.papel,
+          item.nome,
+          item.funcao,
+          item.entidade,
+          data(item.dataAssinatura)
+        ].join('|')
       )
       .sort()
       .join('::');

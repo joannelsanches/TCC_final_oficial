@@ -2,6 +2,19 @@ import session from 'express-session';
 
 import mongoose from '../config/conexao.js';
 
+export function nomeCookieSessao() {
+  const nome = String(process.env.SESSION_COOKIE_NAME || 'startif.sid').trim();
+  if (!/^[A-Za-z0-9_.-]{1,80}$/.test(nome))
+    throw new Error(
+      'SESSION_COOKIE_NAME deve conter somente letras, números, ponto, hífen ou sublinhado.'
+    );
+  return nome;
+}
+
+export function limparCookieSessao(res) {
+  return res.clearCookie(nomeCookieSessao(), { path: '/' });
+}
+
 export async function invalidarSessoesDoUsuario(usuarioId) {
   return mongoose.connection
     .collection('sessoes')

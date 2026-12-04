@@ -222,9 +222,14 @@ aplicarDatasCivis(schema, {
   },
   'atualizacaoSeguroPendente.dados.vigenciaFim': { rotulo: 'O fim da vigência do seguro' }
 });
-const regraAssinatura = { dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true } };
+const regraAssinatura = {
+  dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true }
+};
 aplicarDatasCivis(schema.path('assinaturas').schema, regraAssinatura);
-aplicarDatasCivis(schema.path('aditivos').schema.path('assinaturas').schema, regraAssinatura);
+aplicarDatasCivis(
+  schema.path('aditivos').schema.path('assinaturas').schema,
+  regraAssinatura
+);
 validarAtualizacoesDeDatas(schema);
 aplicarOrdemDatas(schema, [
   ['periodo.inicio', 'periodo.fim', 'O fim previsto deve ser posterior ao início.'],

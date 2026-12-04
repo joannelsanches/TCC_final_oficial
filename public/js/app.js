@@ -1,6 +1,12 @@
 const botaoMenu = document.querySelector('[data-menu]');
 const menu = document.querySelector('.nav-links');
 
+if (document.querySelector('[data-login-form]')) {
+  window.addEventListener('pageshow', (evento) => {
+    if (evento.persisted) window.location.reload();
+  });
+}
+
 if (botaoMenu && menu) {
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && menu.classList.contains('open')) {
@@ -122,7 +128,8 @@ async function consultarCep(entrada) {
     if (entrada.value.replace(/\D/g, '') !== cep) return;
     if (endereco.erro === true) {
       if (status) {
-        status.textContent = 'CEP não encontrado. Você pode preencher o endereço manualmente.';
+        status.textContent =
+          'CEP não encontrado. Você pode preencher o endereço manualmente.';
         status.classList.add('erro');
       }
       return;
@@ -131,8 +138,17 @@ async function consultarCep(entrada) {
     preencherCampoSeDisponivel(formulario, `${prefixo}Logradouro`, endereco.logradouro);
     preencherCampoSeDisponivel(formulario, `${prefixo}Bairro`, endereco.bairro);
     preencherCampoSeDisponivel(formulario, `${prefixo}Cidade`, endereco.localidade);
-    preencherCampoSeDisponivel(formulario, `${prefixo}Estado`, endereco.uf?.toUpperCase());
-    preencherCampoSeDisponivel(formulario, `${prefixo}Complemento`, endereco.complemento, true);
+    preencherCampoSeDisponivel(
+      formulario,
+      `${prefixo}Estado`,
+      endereco.uf?.toUpperCase()
+    );
+    preencherCampoSeDisponivel(
+      formulario,
+      `${prefixo}Complemento`,
+      endereco.complemento,
+      true
+    );
     if (status) {
       status.textContent = 'Endereço encontrado. Confira os dados e informe o número.';
       status.classList.add('sucesso');
@@ -140,7 +156,8 @@ async function consultarCep(entrada) {
   } catch (erro) {
     if (erro.name !== 'AbortError' && status) {
       consultaFalhou = true;
-      status.textContent = 'Não foi possível consultar agora. Preencha o endereço manualmente.';
+      status.textContent =
+        'Não foi possível consultar agora. Preencha o endereço manualmente.';
       status.classList.add('erro');
     }
   } finally {
@@ -155,7 +172,8 @@ document.querySelectorAll('[data-cep]').forEach((entrada) => {
   let temporizador;
   entrada.addEventListener('input', () => {
     const numeros = entrada.value.replace(/\D/g, '').slice(0, 8);
-    entrada.value = numeros.length > 5 ? `${numeros.slice(0, 5)}-${numeros.slice(5)}` : numeros;
+    entrada.value =
+      numeros.length > 5 ? `${numeros.slice(0, 5)}-${numeros.slice(5)}` : numeros;
     clearTimeout(temporizador);
     if (numeros.length !== 8) {
       consultasCep.get(entrada)?.controlador?.abort();

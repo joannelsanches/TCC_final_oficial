@@ -1,5 +1,4 @@
 import { dataValida, prazoAindaValido } from './datas.js';
-import { modoGravacaoAtivo } from './modoGravacao.js';
 
 function minutos(horario) {
   if (!/^\d{2}:\d{2}$/.test(String(horario || ''))) return null;
@@ -16,13 +15,18 @@ export function limiteJornada(cursos = []) {
     ? Math.min(...regras.map((regra) => Number(regra.cargaHorariaDiariaMaxima || 8)), 8)
     : Math.min(...regras.map((regra) => Number(regra.cargaHorariaDiariaMaxima || 6)), 6);
   const limiteSemanal = todosPermitem40
-    ? Math.min(...regras.map((regra) => Number(regra.cargaHorariaSemanalMaxima || 40)), 40)
-    : Math.min(...regras.map((regra) => Number(regra.cargaHorariaSemanalMaxima || 30)), 30);
+    ? Math.min(
+        ...regras.map((regra) => Number(regra.cargaHorariaSemanalMaxima || 40)),
+        40
+      )
+    : Math.min(
+        ...regras.map((regra) => Number(regra.cargaHorariaSemanalMaxima || 30)),
+        30
+      );
   return { limiteDiario, limiteSemanal, todosPermitem40 };
 }
 
 export function validarDadosEstagio(dados, cursos = []) {
-  const gravacao = modoGravacaoAtivo();
   const obrigatorios = [
     'titulo',
     'descricao',
@@ -58,11 +62,11 @@ export function validarDadosEstagio(dados, cursos = []) {
     return 'O período previsto do estágio é inválido.';
   const doisAnos = new Date(inicio);
   doisAnos.setFullYear(doisAnos.getFullYear() + 2);
-  if (!gravacao && fim > doisAnos)
+  if (fim > doisAnos)
     return 'O período na mesma concedente não pode ultrapassar dois anos.';
   const umAno = new Date(inicio);
   umAno.setFullYear(umAno.getFullYear() + 1);
-  if (!gravacao && dados.modalidadeEstagio === 'OBRIGATORIO' && fim > umAno)
+  if (dados.modalidadeEstagio === 'OBRIGATORIO' && fim > umAno)
     return 'A oferta de estágio obrigatório deve prever até 12 meses; prorrogações exigem autorização no processo do termo.';
   if (!dataValida(dados.prazo)) return 'Informe um prazo de candidatura válido.';
   if (!prazoAindaValido(dados.prazo)) return 'O prazo da vaga não pode estar encerrado.';
@@ -79,7 +83,10 @@ export function validarDadosEstagio(dados, cursos = []) {
     (!dados.supervisor?.formacao && !dados.supervisor?.experiencia)
   )
     return 'Informe os dados e a formação ou experiência do supervisor.';
-  if (!Number.isInteger(Number(dados.quantidadeVagas)) || Number(dados.quantidadeVagas) < 1)
+  if (
+    !Number.isInteger(Number(dados.quantidadeVagas)) ||
+    Number(dados.quantidadeVagas) < 1
+  )
     return 'Informe uma quantidade válida de vagas.';
   return '';
 }

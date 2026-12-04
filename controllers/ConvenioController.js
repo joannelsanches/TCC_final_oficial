@@ -29,7 +29,11 @@ import {
 } from '../services/convenios.js';
 import { criarNotificacao, notificarAdministradores } from '../services/notificacoes.js';
 import { mensagem, voltarComErro } from '../utils/mensagens.js';
-import { prazoAindaValido, dataCivilValida, errosDatasFormulario } from '../utils/datas.js';
+import {
+  prazoAindaValido,
+  dataCivilValida,
+  errosDatasFormulario
+} from '../utils/datas.js';
 
 const GRUPOS = ['andamento', 'ativos', 'inativos', 'todos'];
 
@@ -126,9 +130,14 @@ async function errosBasicos(body, status, idIgnorado = null) {
     erros.numero = 'Use até 100 letras, números, ponto, barra, hífen ou sublinhado.';
   if (status !== 'RASCUNHO' && !String(body.numero || '').trim())
     erros.numero = 'Informe o número do convênio.';
-  if (status !== 'RASCUNHO' && !body.dataInicial) erros.dataInicial = 'Informe a data inicial.';
+  if (status !== 'RASCUNHO' && !body.dataInicial)
+    erros.dataInicial = 'Informe a data inicial.';
   if (status !== 'RASCUNHO' && !body.dataFinal) erros.dataFinal = 'Informe a data final.';
-  if (body.dataInicial && body.dataFinal && !datasValidas(body.dataInicial, body.dataFinal)) {
+  if (
+    body.dataInicial &&
+    body.dataFinal &&
+    !datasValidas(body.dataInicial, body.dataFinal)
+  ) {
     erros.dataFinal = 'A data final deve ser posterior à data inicial.';
   }
   if (body.numero) {
@@ -156,7 +165,11 @@ async function contagensConvenios(filtroBase = {}) {
   return { andamento, ativos, inativos, todos };
 }
 
-async function renderizarListaAdmin(req, res, { erros = {}, valores = {}, status = 200 } = {}) {
+async function renderizarListaAdmin(
+  req,
+  res,
+  { erros = {}, valores = {}, status = 200 } = {}
+) {
   const grupo = grupoSelecionado(req.query.grupo);
   const [convenios, empresas, contagens] = await Promise.all([
     Convenio.find(filtroGrupoConvenios(grupo))
@@ -187,9 +200,9 @@ async function carregarConvenioAdmin(id) {
 }
 
 async function notificarEmpresa(convenio, { titulo, texto, tipoEvento, chave }) {
-  const empresa = await Empresa.findById(convenio.empresa?._id || convenio.empresa).select(
-    'usuario'
-  );
+  const empresa = await Empresa.findById(
+    convenio.empresa?._id || convenio.empresa
+  ).select('usuario');
   if (!empresa?.usuario) return;
   await criarNotificacao({
     destinatario: empresa.usuario,
@@ -226,7 +239,8 @@ function statusDaAcao(acao) {
 }
 
 function validarEtapa(convenio, status) {
-  if (status === 'AGUARDANDO_ASSINATURAS') return convenioPodeAguardarAssinatura(convenio);
+  if (status === 'AGUARDANDO_ASSINATURAS')
+    return convenioPodeAguardarAssinatura(convenio);
   if (status === 'PENDENTE') {
     if (!convenio.pdfAssinado?.caminho)
       return 'Anexe o documento assinado devolvido pela empresa.';
@@ -308,13 +322,19 @@ export default class ConvenioController {
           arquivos.documentoParaAssinatura,
           req.session.usuario.id
         ),
-        pdfAssinado: documentoAssinado(arquivos.pdfAssinado, req.session.usuario.id, req.body),
+        pdfAssinado: documentoAssinado(
+          arquivos.pdfAssinado,
+          req.session.usuario.id,
+          req.body
+        ),
         assinaturas: assinaturasDoFormulario(req.body),
         dataEnvioAssinatura: status === 'AGUARDANDO_ASSINATURAS' ? new Date() : undefined,
         enviadoParaAssinaturaPor:
           status === 'AGUARDANDO_ASSINATURAS' ? req.session.usuario.id : undefined,
         dataRecebimentoDocumentoAssinado: arquivos.pdfAssinado ? new Date() : undefined,
-        documentoAssinadoEnviadoPor: arquivos.pdfAssinado ? req.session.usuario.id : undefined,
+        documentoAssinadoEnviadoPor: arquivos.pdfAssinado
+          ? req.session.usuario.id
+          : undefined,
         dataEnvioAnalise: status === 'PENDENTE' ? new Date() : undefined,
         ultimaAlteracaoPor: req.session.usuario.id,
         historicoStatus: [
@@ -323,7 +343,9 @@ export default class ConvenioController {
             data: new Date(),
             alteradoPor: req.session.usuario.id,
             observacao:
-              status === 'RASCUNHO' ? 'Rascunho do convênio criado.' : 'Convênio registrado.'
+              status === 'RASCUNHO'
+                ? 'Rascunho do convênio criado.'
+                : 'Convênio registrado.'
           }
         ]
       });
@@ -406,7 +428,11 @@ export default class ConvenioController {
         convenio.dataAprovacao = undefined;
         convenio.aprovadoPor = undefined;
       }
-      convenio.pdfAssinado = documentoAssinado(req.file, req.session.usuario.id, req.body);
+      convenio.pdfAssinado = documentoAssinado(
+        req.file,
+        req.session.usuario.id,
+        req.body
+      );
       const assinaturas = assinaturasDoFormulario(req.body);
       if (assinaturas.length) convenio.assinaturas = assinaturas;
       convenio.dataRecebimentoDocumentoAssinado = new Date();
@@ -517,7 +543,11 @@ export default class ConvenioController {
       )
         erros.documentoParaAssinatura =
           'Envie o documento preparado com os dados da nova empresa.';
-      if (mudouContrato && convenio.pdfAssinado?.caminho && !arquivos.documentoParaAssinatura)
+      if (
+        mudouContrato &&
+        convenio.pdfAssinado?.caminho &&
+        !arquivos.documentoParaAssinatura
+      )
         erros.documentoParaAssinatura =
           'Envie o documento atualizado para uma nova rodada de assinaturas.';
       if (mudouContrato && arquivos.pdfAssinado)
@@ -525,7 +555,10 @@ export default class ConvenioController {
           'Salve primeiro os dados e o documento preparado; envie o novo PDF assinado na próxima etapa.';
       if (!STATUS_CONVENIO.includes(statusInformado))
         erros.status = 'Selecione uma situação válida.';
-      if (!novaValidacao && !transicaoConvenioPermitida(convenio.status, statusDesejado)) {
+      if (
+        !novaValidacao &&
+        !transicaoConvenioPermitida(convenio.status, statusDesejado)
+      ) {
         erros.status = 'Essa mudança de situação não é permitida nesta etapa.';
       }
       if (novaValidacao || (mudouContrato && convenio.pdfAssinado?.caminho))
@@ -601,7 +634,12 @@ export default class ConvenioController {
         ? 'Dados relevantes de convênio ativo foram alterados; nova validação obrigatória.'
         : String(req.body.observacaoHistorico || '').trim() ||
           'Dados do convênio editados pelo administrador.';
-      registrarHistoricoStatus(convenio, statusDesejado, req.session.usuario.id, observacao);
+      registrarHistoricoStatus(
+        convenio,
+        statusDesejado,
+        req.session.usuario.id,
+        observacao
+      );
       await convenio.save();
       alteracoesPersistidas = true;
 
@@ -679,7 +717,11 @@ export default class ConvenioController {
     );
     await convenio.save();
     await notificarSemInterromper(() => avisarEnvioParaAssinatura(convenio));
-    mensagem(req, 'sucesso', 'Documento enviado para assinatura. A empresa foi notificada.');
+    mensagem(
+      req,
+      'sucesso',
+      'Documento enviado para assinatura. A empresa foi notificada.'
+    );
     return res.redirect(`/admin/convenios/${convenio._id}`);
   }
 
@@ -751,7 +793,8 @@ export default class ConvenioController {
       );
     }
     convenio.status = novoStatus;
-    convenio.justificativa = novoStatus === 'REPROVADO' ? req.body.justificativa.trim() : '';
+    convenio.justificativa =
+      novoStatus === 'REPROVADO' ? req.body.justificativa.trim() : '';
     convenio.ultimaAlteracaoPor = req.session.usuario.id;
     registrarHistoricoStatus(
       convenio,
@@ -922,7 +965,9 @@ export default class ConvenioController {
       convenio.documentoAssinadoEnviadoPor = req.session.usuario.id;
       convenio.dataEnvioAnalise = new Date();
       convenio.assinaturas = [
-        ...(convenio.assinaturas || []).filter((assinatura) => assinatura.papel !== 'EMPRESA'),
+        ...(convenio.assinaturas || []).filter(
+          (assinatura) => assinatura.papel !== 'EMPRESA'
+        ),
         {
           papel: 'EMPRESA',
           nome: String(req.body.signatarioEmpresaNome).trim(),
@@ -984,7 +1029,11 @@ export default class ConvenioController {
   }
 
   static async documentoParaAssinatura(req, res) {
-    const resultado = await downloadPermitido(req, req.params.id, 'documentoParaAssinatura');
+    const resultado = await downloadPermitido(
+      req,
+      req.params.id,
+      'documentoParaAssinatura'
+    );
     if (resultado.status === 403) return res.status(403).render('erro/403');
     if (resultado.status === 404) return res.status(404).render('erro/404');
     return servirArquivo(res, resultado.arquivo, 'documentos');
@@ -996,7 +1045,12 @@ export default class ConvenioController {
     ];
     if (!campo || !/^[a-f0-9]{24}$/i.test(req.params.revisaoId))
       return res.status(404).render('erro/404');
-    const resultado = await downloadPermitido(req, req.params.id, campo, req.params.revisaoId);
+    const resultado = await downloadPermitido(
+      req,
+      req.params.id,
+      campo,
+      req.params.revisaoId
+    );
     if (resultado.status !== 200)
       return res.status(resultado.status).render(`erro/${resultado.status}`);
     return servirArquivo(res, resultado.arquivo, 'documentos');

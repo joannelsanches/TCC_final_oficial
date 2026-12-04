@@ -31,7 +31,9 @@ function lista(valor) {
 }
 
 function opcional(valor, conversor = (item) => item) {
-  return valor === undefined || valor === null || valor === '' ? undefined : conversor(valor);
+  return valor === undefined || valor === null || valor === ''
+    ? undefined
+    : conversor(valor);
 }
 
 function campoDoErro(texto = '') {
@@ -104,7 +106,8 @@ function errosCamposObrigatorios(dados) {
   }
   if (!dados.cursosCompativeis?.length)
     erros.cursosCompativeis = 'Selecione pelo menos um curso compatível.';
-  if (!dados.diasSemana?.length) erros.diasSemana = 'Selecione pelo menos um dia da semana.';
+  if (!dados.diasSemana?.length)
+    erros.diasSemana = 'Selecione pelo menos um dia da semana.';
   if (!dados.supervisor?.nome) erros.supervisorNome = 'Informe o nome do supervisor.';
   if (!dados.supervisor?.cargo) erros.supervisorCargo = 'Informe o cargo do supervisor.';
   if (!dados.supervisor?.formacao && !dados.supervisor?.experiencia)
@@ -122,7 +125,10 @@ async function validarPublicacao(empresa, dados) {
   if (empresa.statusCadastro !== 'APROVADO')
     return { geral: 'O cadastro da empresa precisa estar aprovado.' };
   const cursosConvenio = await Curso.find({ _id: { $in: dados.cursosCompativeis } });
-  if (exigeConvenio(cursosConvenio, empresa) && !(await existeConvenioVigente(empresa._id)))
+  if (
+    exigeConvenio(cursosConvenio, empresa) &&
+    !(await existeConvenioVigente(empresa._id))
+  )
     return {
       geral: 'É necessário possuir convênio ativo, assinado e vigente para enviar a vaga.'
     };
@@ -205,7 +211,8 @@ export default class VagaController {
       if (req.session.usuario?.tipo === 'ESTUDANTE') {
         const estudante = await estudanteLogado(req);
         permitido = Boolean(
-          estudante && (await Candidatura.exists({ vaga: vaga._id, estudante: estudante._id }))
+          estudante &&
+            (await Candidatura.exists({ vaga: vaga._id, estudante: estudante._id }))
         );
       }
       if (!permitido) return res.status(404).render('erro/404');
@@ -289,7 +296,10 @@ export default class VagaController {
       ativo: true,
       campus: campusBageId()
     });
-    if (!dados.cursosCompativeis.length || cursos.length !== dados.cursosCompativeis.length)
+    if (
+      !dados.cursosCompativeis.length ||
+      cursos.length !== dados.cursosCompativeis.length
+    )
       return 'Selecione somente cursos ativos.';
     const [campusAtivo, areaAtiva] = await Promise.all([
       Promise.resolve(String(dados.campus) === String(campusBageId())),
@@ -329,7 +339,11 @@ export default class VagaController {
       const errosDatas = errosDatasVaga(req.body);
       if (Object.keys(errosDatas).length) {
         if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
-        return renderizarFormulario(res, { valores: req.body, erros: errosDatas, status: 422 });
+        return renderizarFormulario(res, {
+          valores: req.body,
+          erros: errosDatas,
+          status: 422
+        });
       }
       if (enviar) {
         const erros = await validarPublicacao(empresa, dados);
@@ -360,7 +374,9 @@ export default class VagaController {
           ? 'Vaga enviada para validação do IFSul. Ela ficará pública depois da aprovação administrativa.'
           : 'Rascunho salvo. Você pode continuar depois.'
       );
-      return res.redirect(enviar ? '/empresa/vagas' : `/empresa/vagas/${vaga._id}/editar`);
+      return res.redirect(
+        enviar ? '/empresa/vagas' : `/empresa/vagas/${vaga._id}/editar`
+      );
     } catch (erro) {
       if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
       return renderizarFormulario(res, {
@@ -412,7 +428,12 @@ export default class VagaController {
         const erros = await validarPublicacao(empresa, dados);
         if (Object.keys(erros).length) {
           if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
-          return renderizarFormulario(res, { vaga, valores: req.body, erros, status: 422 });
+          return renderizarFormulario(res, {
+            vaga,
+            valores: req.body,
+            erros,
+            status: 422
+          });
         }
       }
       const status = enviar ? 'PENDENTE_VALIDACAO' : 'RASCUNHO';
@@ -437,7 +458,9 @@ export default class VagaController {
           ? 'Vaga enviada para validação. Ela ficará pública depois da aprovação administrativa.'
           : 'Rascunho atualizado.'
       );
-      return res.redirect(enviar ? '/empresa/vagas' : `/empresa/vagas/${vaga._id}/editar`);
+      return res.redirect(
+        enviar ? '/empresa/vagas' : `/empresa/vagas/${vaga._id}/editar`
+      );
     } catch (erro) {
       if (req.file) await removerArquivoSeguro(req.file.path, 'vagas');
       return renderizarFormulario(res, {
@@ -451,7 +474,10 @@ export default class VagaController {
 
   static async duplicar(req, res) {
     const empresa = await empresaLogada(req);
-    const original = await Vaga.findOne({ _id: req.params.id, empresa: empresa._id }).lean();
+    const original = await Vaga.findOne({
+      _id: req.params.id,
+      empresa: empresa._id
+    }).lean();
     if (!original) return res.status(403).render('erro/403');
     const campos = [
       'titulo',
@@ -568,7 +594,11 @@ export default class VagaController {
       novoStatus === 'FECHADA' ? 'Fechada pela empresa.' : 'Cancelada pela empresa.'
     );
     await vaga.save();
-    mensagem(req, 'sucesso', novoStatus === 'FECHADA' ? 'Vaga fechada.' : 'Vaga cancelada.');
+    mensagem(
+      req,
+      'sucesso',
+      novoStatus === 'FECHADA' ? 'Vaga fechada.' : 'Vaga cancelada.'
+    );
     return res.redirect('/empresa/vagas');
   }
 
@@ -585,7 +615,10 @@ export default class VagaController {
       );
     if (
       empresa.statusCadastro !== 'APROVADO' ||
-      (exigeConvenio(await Curso.find({ _id: { $in: vaga.cursosCompativeis } }), empresa) &&
+      (exigeConvenio(
+        await Curso.find({ _id: { $in: vaga.cursosCompativeis } }),
+        empresa
+      ) &&
         !(await existeConvenioVigente(empresa._id)))
     )
       return voltarComErro(
@@ -638,10 +671,20 @@ export default class VagaController {
       status: 'PENDENTE_VALIDACAO'
     }).populate('empresa cursosCompativeis');
     if (!vaga)
-      return voltarComErro(req, res, 'A vaga não está aguardando validação.', '/admin/vagas');
+      return voltarComErro(
+        req,
+        res,
+        'A vaga não está aguardando validação.',
+        '/admin/vagas'
+      );
     const aprovar = req.body.decisao === 'aprovar';
     if (!aprovar && !String(req.body.justificativa || '').trim())
-      return voltarComErro(req, res, 'Informe a justificativa da reprovação.', '/admin/vagas');
+      return voltarComErro(
+        req,
+        res,
+        'Informe a justificativa da reprovação.',
+        '/admin/vagas'
+      );
     if (aprovar) {
       if (vaga.migracaoPendente)
         return voltarComErro(
@@ -662,7 +705,12 @@ export default class VagaController {
           '/admin/vagas'
         );
       if (!prazoAindaValido(vaga.prazo))
-        return voltarComErro(req, res, 'A vaga está com o prazo encerrado.', '/admin/vagas');
+        return voltarComErro(
+          req,
+          res,
+          'A vaga está com o prazo encerrado.',
+          '/admin/vagas'
+        );
       const dadosValidacao = vaga.toObject();
       dadosValidacao.cursosCompativeis = vaga.cursosCompativeis.map((curso) => curso._id);
       const erro = await VagaController.validarDados(dadosValidacao);

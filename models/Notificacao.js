@@ -34,7 +34,12 @@ const canalSchema = new mongoose.Schema(
     dataLeitura: Date,
     erro: String,
     historico: [
-      { status: String, data: { type: Date, default: Date.now }, erro: String, _id: false }
+      {
+        status: String,
+        data: { type: Date, default: Date.now },
+        erro: String,
+        _id: false
+      }
     ]
   },
   { _id: false }

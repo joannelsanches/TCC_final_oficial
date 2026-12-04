@@ -5,7 +5,9 @@ import mongoose from '../config/conexao.js';
 export function bucketArquivos() {
   if (!mongoose.connection.db)
     throw new Error('MongoDB precisa estar conectado para acessar arquivos.');
-  return new mongoose.mongo.GridFSBucket(mongoose.connection.db, { bucketName: 'arquivosStartif' });
+  return new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+    bucketName: 'arquivosStartif'
+  });
 }
 export function referenciaGridfs(caminho, pasta) {
   const match = /^gridfs:([a-z]+):([a-f0-9]{24})$/i.exec(String(caminho || ''));

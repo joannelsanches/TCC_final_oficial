@@ -37,7 +37,10 @@ export async function criarNotificacao({
       tipoEvento,
       referencia: referenciaNormalizada,
       chaveUnica,
-      email: { solicitado: enviarPorEmail, status: enviarPorEmail ? 'PENDENTE' : 'DESATIVADO' }
+      email: {
+        solicitado: enviarPorEmail,
+        status: enviarPorEmail ? 'PENDENTE' : 'DESATIVADO'
+      }
     });
     return { criada: true, notificacao };
   } catch (erro) {

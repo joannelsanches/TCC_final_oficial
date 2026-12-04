@@ -23,7 +23,10 @@ export function linhasDoTexto(doc, valor, largura) {
         trecho += letra;
       }
       linha = trecho;
-    } else if (doc.widthOfString(linha ? linha + ' ' + palavra : palavra) > largura && linha) {
+    } else if (
+      doc.widthOfString(linha ? linha + ' ' + palavra : palavra) > largura &&
+      linha
+    ) {
       linhas.push(linha);
       linha = palavra;
     } else linha = linha ? linha + ' ' + palavra : palavra;
@@ -68,7 +71,11 @@ export async function gerarRelatorioPdf(
       .font('Regular')
       .fontSize(8)
       .fillColor('#526049')
-      .text(`Gerado em ${data(geradoEm)} · Total de registros: ${registros.length}`, 40, 105);
+      .text(
+        `Gerado em ${data(geradoEm)} · Total de registros: ${registros.length}`,
+        40,
+        105
+      );
     const descricao = filtros.length
       ? filtros.join('  |  ')
       : 'Filtros: todos os cursos, empresas, situações e períodos.';
@@ -92,13 +99,17 @@ export async function gerarRelatorioPdf(
     const linhas = [String(candidatura.status || '').replaceAll('_', ' ')];
     const termo = candidatura.termo;
     if (termo) {
-      linhas.push('Termo: ' + String(termo.status || 'NÃO INFORMADO').replaceAll('_', ' '));
       linhas.push(
-        'Estágio: ' + String(termo.situacaoEstagio || 'NÃO INFORMADO').replaceAll('_', ' ')
+        'Termo: ' + String(termo.status || 'NÃO INFORMADO').replaceAll('_', ' ')
+      );
+      linhas.push(
+        'Estágio: ' +
+          String(termo.situacaoEstagio || 'NÃO INFORMADO').replaceAll('_', ' ')
       );
       if (termo.dataInicioEfetivo)
         linhas.push('Início efetivo: ' + data(termo.dataInicioEfetivo));
-      if (termo.dataEncerramento) linhas.push('Fim efetivo: ' + data(termo.dataEncerramento));
+      if (termo.dataEncerramento)
+        linhas.push('Fim efetivo: ' + data(termo.dataEncerramento));
     }
     return linhas.join(' · ');
   }

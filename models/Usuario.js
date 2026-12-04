@@ -13,7 +13,10 @@ const schema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
-    validate: { validator: emailValido, message: 'Informe um único endereço de e-mail válido.' }
+    validate: {
+      validator: emailValido,
+      message: 'Informe um único endereço de e-mail válido.'
+    }
   },
   senhaHash: {
     type: String,
@@ -55,7 +58,14 @@ const schema = new mongoose.Schema({
     tentativas: { type: Number, default: 0 },
     statusEnvio: {
       type: String,
-      enum: ['NAO_SOLICITADO', 'ENVIANDO', 'ENVIADO', 'NAO_CONFIGURADO', 'FALHA', 'INCERTO'],
+      enum: [
+        'NAO_SOLICITADO',
+        'ENVIANDO',
+        'ENVIADO',
+        'NAO_CONFIGURADO',
+        'FALHA',
+        'INCERTO'
+      ],
       default: 'NAO_SOLICITADO'
     },
     erroEnvio: String
@@ -109,7 +119,8 @@ schema.pre(
         )
           delete atualizacao[operacao][campo];
     dados.verificacaoEmail = { email: dados.email, statusEnvio: 'NAO_SOLICITADO' };
-    if (['replaceOne', 'findOneAndReplace'].includes(this.op)) delete dados.recuperacaoSenha;
+    if (['replaceOne', 'findOneAndReplace'].includes(this.op))
+      delete dados.recuperacaoSenha;
     else {
       atualizacao.$unset ||= {};
       atualizacao.$unset.recuperacaoSenha = '';

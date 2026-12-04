@@ -41,7 +41,9 @@ function criarUpload(pasta, tipo, limiteArquivos = 1) {
         }),
     limits: {
       fileSize:
-        Number(process.env[imagem ? 'LIMITE_IMAGEM_MB' : 'LIMITE_PDF_MB'] || (imagem ? 3 : 5)) *
+        Number(
+          process.env[imagem ? 'LIMITE_IMAGEM_MB' : 'LIMITE_PDF_MB'] || (imagem ? 3 : 5)
+        ) *
         1024 *
         1024,
       files: limiteArquivos

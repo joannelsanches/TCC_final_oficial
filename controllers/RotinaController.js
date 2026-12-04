@@ -16,7 +16,9 @@ export default class RotinaController {
     }
     const resultado = await executarAtualizacaoPrazos();
     const notificacoes = await processarFila();
-    return res.status(resultado.executada ? 200 : 409).json({ ...resultado, notificacoes });
+    return res
+      .status(resultado.executada ? 200 : 409)
+      .json({ ...resultado, notificacoes });
   }
   static async notificacoes(req, res) {
     if (!process.env.CRON_SECRET || segredoRecebido(req) !== process.env.CRON_SECRET)

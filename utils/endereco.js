@@ -77,6 +77,8 @@ export function formatarLocalizacaoResumida(endereco, legado = '') {
   if (typeof endereco === 'string') return endereco || legado || '—';
   if (!endereco || enderecoVazio(endereco)) return legado || '—';
   return (
-    [endereco.bairro, endereco.cidade, endereco.estado].filter(Boolean).join(' · ') || legado || '—'
+    [endereco.bairro, endereco.cidade, endereco.estado].filter(Boolean).join(' · ') ||
+    legado ||
+    '—'
   );
 }

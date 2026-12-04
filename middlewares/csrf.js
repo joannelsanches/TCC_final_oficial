@@ -24,8 +24,23 @@ export async function verificarCsrf(req, res, next) {
     const pasta = arquivo.destination?.split('/').at(-1) || arquivo.pasta;
     if (pasta) await removerArquivoSeguro(arquivo.path, pasta);
   }
+  if (req.method === 'POST' && req.path === '/login') {
+    res.set('Cache-Control', 'no-store');
+    return res.status(403).render('auth/login', {
+      erros: {
+        geral:
+          'Não foi possível confirmar este formulário. Ele pode ter expirado ou sido atualizado em outra aba. Digite a senha e tente entrar novamente.'
+      },
+      valores: {
+        email:
+          typeof req.body?.email === 'string' ? req.body.email.trim().slice(0, 254) : ''
+      }
+    });
+  }
   return res.status(403).render('erro/403', {
-    detalhe: 'A confirmação de segurança expirou. Atualize a página e tente novamente.'
+    tituloErro: 'Solicitação não confirmada',
+    detalhe:
+      'A confirmação de segurança não é mais válida. Atualize a página e tente novamente.'
   });
 }
 

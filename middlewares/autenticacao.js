@@ -24,13 +24,15 @@ export function autenticado(req, res, next) {
     req.session.mensagem = { tipo: 'erro', texto: 'Faça login para continuar.' };
     return res.redirect('/login');
   }
-  if (!req.usuario || !emailConfirmado(req.usuario)) return res.redirect('/confirmar-email');
+  if (!req.usuario || !emailConfirmado(req.usuario))
+    return res.redirect('/confirmar-email');
   next();
 }
 
 export function autorizar(...tipos) {
   return (req, res, next) => {
-    if (req.usuario && !emailConfirmado(req.usuario)) return res.redirect('/confirmar-email');
+    if (req.usuario && !emailConfirmado(req.usuario))
+      return res.redirect('/confirmar-email');
     if (!req.session.usuario || !tipos.includes(req.session.usuario.tipo))
       return res.status(403).render('erro/403');
     next();

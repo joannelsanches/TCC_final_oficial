@@ -36,7 +36,9 @@ try {
     },
     candidaturasStatusAntigo: { status: { $nin: statusCandidatura } },
     vagasSemStatus: { status: { $exists: false } },
-    termosDocumentosAntigos: { documentos: { $elemMatch: { status: { $exists: false } } } },
+    termosDocumentosAntigos: {
+      documentos: { $elemMatch: { status: { $exists: false } } }
+    },
     termosSemHistorico: {
       $or: [{ historicoStatus: { $exists: false } }, { historicoStatus: { $size: 0 } }]
     },
@@ -44,14 +46,18 @@ try {
       status: 'RASCUNHO',
       $or: [
         { 'tceAssinado.caminho': { $exists: true, $ne: '' } },
-        { documentos: { $elemMatch: { tipo: 'TCE', caminho: { $exists: true, $ne: '' } } } }
+        {
+          documentos: { $elemMatch: { tipo: 'TCE', caminho: { $exists: true, $ne: '' } } }
+        }
       ]
     },
     termosComTceLegado: {
       'tceAssinado.caminho': { $exists: false },
       documentos: { $elemMatch: { tipo: 'TCE', caminho: { $exists: true, $ne: '' } } }
     },
-    conveniosSemDocumentoPreparado: { 'documentoParaAssinatura.caminho': { $exists: false } },
+    conveniosSemDocumentoPreparado: {
+      'documentoParaAssinatura.caminho': { $exists: false }
+    },
     conveniosPdfLegadoSemRecebimento: {
       'pdfAssinado.caminho': { $exists: true, $ne: '' },
       'pdfAssinado.dataRecebimento': { $exists: false }
@@ -118,7 +124,9 @@ try {
   for (const [nome, consulta] of Object.entries(consultas)) {
     contagens[nome] = await modelos[nome].collection.countDocuments(consulta);
   }
-  console.log(simular ? 'SIMULAÇÃO: nenhum registro será alterado.' : 'Migração iniciada.');
+  console.log(
+    simular ? 'SIMULAÇÃO: nenhum registro será alterado.' : 'Migração iniciada.'
+  );
   console.table(contagens);
 
   if (!simular) {
@@ -186,7 +194,9 @@ try {
                   then: 'SELECIONADO'
                 },
                 {
-                  case: { $in: ['$status', ['RECUSADO', 'RECUSADA', 'REJEITADO', 'REJEITADA']] },
+                  case: {
+                    $in: ['$status', ['RECUSADO', 'RECUSADA', 'REJEITADO', 'REJEITADA']]
+                  },
                   then: 'NAO_SELECIONADO'
                 },
                 { case: { $in: ['$status', ['CANCELADA']] }, then: 'CANCELADO' }
@@ -202,8 +212,12 @@ try {
         $set: {
           historicoStatus: [
             {
-              status: { $cond: [{ $in: ['$status', statusCandidatura] }, '$status', 'EM_ANALISE'] },
-              data: { $ifNull: ['$updatedAt', { $ifNull: ['$dataCandidatura', '$createdAt'] }] },
+              status: {
+                $cond: [{ $in: ['$status', statusCandidatura] }, '$status', 'EM_ANALISE']
+              },
+              data: {
+                $ifNull: ['$updatedAt', { $ifNull: ['$dataCandidatura', '$createdAt'] }]
+              },
               observacao: 'Histórico inicial criado pela migração.'
             }
           ]
@@ -288,7 +302,10 @@ try {
                 $ifNull: [
                   '$dataAnalise',
                   {
-                    $ifNull: ['$dataEnvioAnalise', { $ifNull: ['$dataSolicitacao', '$createdAt'] }]
+                    $ifNull: [
+                      '$dataEnvioAnalise',
+                      { $ifNull: ['$dataSolicitacao', '$createdAt'] }
+                    ]
                   }
                 ]
               },
@@ -308,7 +325,12 @@ try {
           dataRecebimentoDocumentoAssinado: {
             $ifNull: [
               '$dataRecebimentoDocumentoAssinado',
-              { $ifNull: ['$pdfAssinado.dataEnvio', { $ifNull: ['$updatedAt', '$createdAt'] }] }
+              {
+                $ifNull: [
+                  '$pdfAssinado.dataEnvio',
+                  { $ifNull: ['$updatedAt', '$createdAt'] }
+                ]
+              }
             ]
           }
         }
@@ -324,7 +346,12 @@ try {
               data: {
                 $ifNull: [
                   '$dataAprovacao',
-                  { $ifNull: ['$dataEnvioAnalise', { $ifNull: ['$updatedAt', '$createdAt'] }] }
+                  {
+                    $ifNull: [
+                      '$dataEnvioAnalise',
+                      { $ifNull: ['$updatedAt', '$createdAt'] }
+                    ]
+                  }
                 ]
               },
               observacao: 'Histórico inicial preservado pela migração.'
@@ -337,7 +364,8 @@ try {
     await Convenio.collection.updateMany(consultas.conveniosAtivosIncompletos, {
       $set: {
         regularizacaoPendente: true,
-        justificativa: 'Revise a vigência, o PDF assinado e os signatários para regularização.'
+        justificativa:
+          'Revise a vigência, o PDF assinado e os signatários para regularização.'
       }
     });
     await Convenio.collection.updateMany(

@@ -7,9 +7,9 @@ export function canalPermitido(usuario, canal = 'email', solicitado = true) {
     canal === 'email' &&
     Boolean(
       usuario?.ativo &&
-      solicitado &&
-      usuario.email &&
-      usuario.preferenciasNotificacao?.email !== false
+        solicitado &&
+        usuario.email &&
+        usuario.preferenciasNotificacao?.email !== false
     )
   );
 }

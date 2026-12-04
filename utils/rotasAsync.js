@@ -1,7 +1,8 @@
 function envolver(handler) {
   if (handler.constructor.name !== 'AsyncFunction') return handler;
   if (handler.length === 4)
-    return (erro, req, res, next) => Promise.resolve(handler(erro, req, res, next)).catch(next);
+    return (erro, req, res, next) =>
+      Promise.resolve(handler(erro, req, res, next)).catch(next);
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 

@@ -8,17 +8,21 @@ export const DURACAO_AUTENTICACAO_GOOGLE_MS = 10 * 60 * 1000;
 export function googleConfigurado() {
   return Boolean(
     process.env.GOOGLE_CLIENT_ID &&
-    process.env.GOOGLE_CLIENT_SECRET &&
-    process.env.GOOGLE_CALLBACK_URL
+      process.env.GOOGLE_CLIENT_SECRET &&
+      process.env.GOOGLE_CALLBACK_URL
   );
 }
 
 export function criarClienteGoogle() {
-  if (!googleConfigurado()) throw new Error('O login com Google está indisponível no momento.');
+  if (!googleConfigurado())
+    throw new Error('O login com Google está indisponível no momento.');
   const callback = new URL(process.env.GOOGLE_CALLBACK_URL);
   if (
     callback.protocol !== 'https:' &&
-    !(callback.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(callback.hostname))
+    !(
+      callback.protocol === 'http:' &&
+      ['localhost', '127.0.0.1'].includes(callback.hostname)
+    )
   ) {
     throw new Error('A URL de retorno do Google precisa usar HTTPS ou localhost.');
   }
@@ -84,7 +88,9 @@ export function conferirRetornoGoogle(query, transacao, agora = Date.now()) {
     agora - transacao.criadaEm > DURACAO_AUTENTICACAO_GOOGLE_MS ||
     agora < transacao.criadaEm
   ) {
-    throw new Error('A tentativa de login expirou ou não foi reconhecida. Inicie novamente.');
+    throw new Error(
+      'A tentativa de login expirou ou não foi reconhecida. Inicie novamente.'
+    );
   }
   if (query.error)
     throw new Error(
@@ -125,7 +131,9 @@ export async function validarIdentidadeGoogle(
     identidade.exp * 1000 <= Date.now() ||
     !tokensIguais(identidade.nonce, transacao.nonce)
   ) {
-    throw new Error('Não foi possível confirmar a identidade e o e-mail da conta Google.');
+    throw new Error(
+      'Não foi possível confirmar a identidade e o e-mail da conta Google.'
+    );
   }
   return {
     sub: identidade.sub,

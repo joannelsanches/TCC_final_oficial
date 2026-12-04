@@ -20,9 +20,15 @@ import { enderecoVazio, errosEndereco, normalizarEndereco } from '../utils/ender
 import { calcularPerfilEstudante } from '../utils/perfilCompleto.js';
 import { errosDatasFormulario } from '../utils/datas.js';
 
-async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 200 } = {}) {
+async function renderizarPerfil(
+  req,
+  res,
+  { erros = {}, valores = {}, status = 200 } = {}
+) {
   const [estudante, cursos] = await Promise.all([
-    Estudante.findOne({ usuario: req.session.usuario.id }).populate('usuario curso campus'),
+    Estudante.findOne({ usuario: req.session.usuario.id }).populate(
+      'usuario curso campus'
+    ),
     Curso.find({ ativo: true, campus: campusBageId() }).sort('nome')
   ]);
   if (!estudante) return res.status(404).render('erro/404');
@@ -37,9 +43,9 @@ async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 2
 
 export default class EstudanteController {
   static async painel(req, res) {
-    const estudante = await Estudante.findOne({ usuario: req.session.usuario.id }).populate(
-      'usuario curso campus'
-    );
+    const estudante = await Estudante.findOne({
+      usuario: req.session.usuario.id
+    }).populate('usuario curso campus');
     if (!estudante) return res.status(404).render('erro/404');
     const [candidaturas, termos, vagas] = await Promise.all([
       Candidatura.countDocuments({ estudante: estudante._id }),
@@ -77,13 +83,20 @@ export default class EstudanteController {
       Object.assign(
         erros,
         errosDatasFormulario(req.body, {
-          dataNascimento: { rotulo: 'A data de nascimento', naoFutura: true, opcional: true },
+          dataNascimento: {
+            rotulo: 'A data de nascimento',
+            naoFutura: true,
+            opcional: true
+          },
           dataInicioCurso: {
             rotulo: 'A data de ingresso no curso',
             naoFutura: true,
             opcional: true
           },
-          previsaoConclusaoCurso: { rotulo: 'A previsão de conclusão do curso', opcional: true }
+          previsaoConclusaoCurso: {
+            rotulo: 'A previsão de conclusão do curso',
+            opcional: true
+          }
         })
       );
       if (
@@ -141,7 +154,8 @@ export default class EstudanteController {
       if (!enderecoVazio(endereco)) estudante.endereco = endereco;
       if (req.file) estudante.fotoPerfil = metadadosUpload(req.file);
       await estudante.save();
-      if (req.file && fotoAnterior) await removerArquivoSeguro(fotoAnterior, 'estudantes');
+      if (req.file && fotoAnterior)
+        await removerArquivoSeguro(fotoAnterior, 'estudantes');
       mensagem(req, 'sucesso', 'Perfil acadêmico atualizado.');
       res.redirect('/estudante/perfil');
     } catch (erro) {
@@ -167,7 +181,12 @@ export default class EstudanteController {
 
   static async enviarCurriculo(req, res) {
     if (!req.file)
-      return voltarComErro(req, res, 'Selecione um currículo em PDF.', '/estudante/perfil');
+      return voltarComErro(
+        req,
+        res,
+        'Selecione um currículo em PDF.',
+        '/estudante/perfil'
+      );
     const estudante = await estudanteLogado(req);
     const anterior = estudante.curriculo?.caminho;
     try {
@@ -178,7 +197,12 @@ export default class EstudanteController {
       res.redirect('/estudante/perfil');
     } catch (erro) {
       await removerArquivoSeguro(req.file.path, 'curriculos');
-      voltarComErro(req, res, 'Não foi possível atualizar o currículo.', '/estudante/perfil');
+      voltarComErro(
+        req,
+        res,
+        'Não foi possível atualizar o currículo.',
+        '/estudante/perfil'
+      );
     }
   }
 
@@ -206,7 +230,10 @@ export default class EstudanteController {
   static async candidaturas(req, res) {
     const estudante = await estudanteLogado(req);
     const candidaturas = await Candidatura.find({ estudante: estudante._id })
-      .populate({ path: 'vaga', populate: [{ path: 'empresa' }, { path: 'areaAtuacao' }] })
+      .populate({
+        path: 'vaga',
+        populate: [{ path: 'empresa' }, { path: 'areaAtuacao' }]
+      })
       .sort('-dataCandidatura');
     const termos = await Termo.find({
       candidatura: { $in: candidaturas.map((item) => item._id) }
@@ -218,12 +245,14 @@ export default class EstudanteController {
   }
 
   static async historico(req, res) {
-    const estudante = await Estudante.findOne({ usuario: req.session.usuario.id }).populate(
-      'historicoEstagios.vaga historicoEstagios.empresa'
-    );
+    const estudante = await Estudante.findOne({
+      usuario: req.session.usuario.id
+    }).populate('historicoEstagios.vaga historicoEstagios.empresa');
     const termos = await Termo.find({ estudante: estudante._id }).populate('candidatura');
     const termosPorVaga = Object.fromEntries(
-      termos.filter((t) => t.candidatura?.vaga).map((t) => [String(t.candidatura.vaga), t])
+      termos
+        .filter((t) => t.candidatura?.vaga)
+        .map((t) => [String(t.candidatura.vaga), t])
     );
     res.render('estudante/historico', {
       historico: estudante.historicoEstagios,

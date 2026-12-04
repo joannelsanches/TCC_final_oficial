@@ -17,6 +17,7 @@ import {
 import { errosEndereco, normalizarEndereco } from '../utils/endereco.js';
 import { metadadosUpload, removerArquivoSeguro } from '../utils/arquivos.js';
 import { mensagem } from '../utils/mensagens.js';
+import { limparCookieSessao } from '../services/sessoes.js';
 
 async function opcoesEstudante() {
   const cursos = await Curso.find({ ativo: true, campus: campusBageId() }).sort('nome');
@@ -39,7 +40,11 @@ async function concluirCadastroGoogle(req, res, usuario) {
     await iniciarSessao(req, usuario);
     return res.redirect(destinoDoUsuario(usuario));
   } catch {
-    mensagem(req, 'aviso', 'Cadastro concluído. Entre com Google para acessar sua conta.');
+    mensagem(
+      req,
+      'aviso',
+      'Cadastro concluído. Entre com Google para acessar sua conta.'
+    );
     return res.redirect('/login');
   }
 }
@@ -147,11 +152,13 @@ export default class AuthController {
             ? 'E-mail, CPF ou matrícula já cadastrado.'
             : 'Não foi possível realizar o cadastro.'
       };
-      return res.status(erro.code === 11000 ? 422 : 500).render('auth/cadastro-estudante', {
-        ...(await opcoesEstudante()),
-        erros,
-        valores: valoresSemSenha(req.body)
-      });
+      return res
+        .status(erro.code === 11000 ? 422 : 500)
+        .render('auth/cadastro-estudante', {
+          ...(await opcoesEstudante()),
+          erros,
+          valores: valoresSemSenha(req.body)
+        });
     }
   }
 
@@ -245,7 +252,11 @@ export default class AuthController {
       if (req.googleCadastro) {
         return concluirCadastroGoogle(req, res, usuario);
       }
-      mensagem(req, 'sucesso', 'Empresa cadastrada. A instituição analisará seu cadastro.');
+      mensagem(
+        req,
+        'sucesso',
+        'Empresa cadastrada. A instituição analisará seu cadastro.'
+      );
       return res.redirect('/login');
     } catch (erro) {
       return falhar(
@@ -269,13 +280,15 @@ export default class AuthController {
         .toLowerCase();
       const usuario = await Usuario.findOne({ email }).select('+senhaHash');
       if (!email)
-        return res
-          .status(422)
-          .render('auth/login', { erros: { email: 'Informe o e-mail.' }, valores: { email } });
+        return res.status(422).render('auth/login', {
+          erros: { email: 'Informe o e-mail.' },
+          valores: { email }
+        });
       if (!req.body.senha)
-        return res
-          .status(422)
-          .render('auth/login', { erros: { senha: 'Informe a senha.' }, valores: { email } });
+        return res.status(422).render('auth/login', {
+          erros: { senha: 'Informe a senha.' },
+          valores: { email }
+        });
       if (
         !usuario?.senhaHash ||
         !(await bcrypt.compare(req.body.senha || '', usuario.senhaHash))
@@ -300,6 +313,9 @@ export default class AuthController {
   }
 
   static sair(req, res) {
-    req.session.destroy(() => res.redirect('/'));
+    req.session.destroy(() => {
+      limparCookieSessao(res);
+      return res.redirect('/');
+    });
   }
 }

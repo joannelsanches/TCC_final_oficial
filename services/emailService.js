@@ -91,7 +91,11 @@ async function enviarMensagem(dados, conteudo, { transportador, tempoLimiteMs } 
         erro: 'Tempo limite do envio SMTP excedido.'
       };
     if (info.rejected?.length && !info.accepted?.length)
-      return { enviado: false, retentavel: false, erro: 'Destinatário recusado pelo SMTP.' };
+      return {
+        enviado: false,
+        retentavel: false,
+        erro: 'Destinatário recusado pelo SMTP.'
+      };
 
     return { enviado: true, aceito: true, messageId: info.messageId };
   } catch (erro) {
@@ -101,7 +105,8 @@ async function enviarMensagem(dados, conteudo, { transportador, tempoLimiteMs } 
     const temporaria =
       (codigo >= 400 && codigo < 500) ||
       ['ECONNECTION', 'EDNS'].includes(erro.code) ||
-      (falhaRede && ['CONN', 'EHLO', 'HELO', 'MAIL FROM', 'RCPT TO'].includes(erro.command));
+      (falhaRede &&
+        ['CONN', 'EHLO', 'HELO', 'MAIL FROM', 'RCPT TO'].includes(erro.command));
     return {
       enviado: false,
       incerto,

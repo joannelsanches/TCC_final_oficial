@@ -27,8 +27,7 @@ export const historicoStatusSchema = new mongoose.Schema(
     status: { type: String, required: true },
     data: { type: Date, default: Date.now },
     alteradoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
-    observacao: { type: String, trim: true },
-    modoGravacao: { type: Boolean, default: false }
+    observacao: { type: String, trim: true }
   },
   { _id: true }
 );

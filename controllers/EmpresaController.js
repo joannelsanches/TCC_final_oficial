@@ -13,8 +13,14 @@ import { proximosStatusCandidatura } from '../utils/processoEstagio.js';
 import { filtroGrupoConvenios } from '../services/convenios.js';
 import { filtroVagasPublicas } from '../services/vagas.js';
 
-async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 200 } = {}) {
-  const empresa = await Empresa.findOne({ usuario: req.session.usuario.id }).populate('usuario');
+async function renderizarPerfil(
+  req,
+  res,
+  { erros = {}, valores = {}, status = 200 } = {}
+) {
+  const empresa = await Empresa.findOne({ usuario: req.session.usuario.id }).populate(
+    'usuario'
+  );
   const convenio = await Convenio.findOne({ empresa: empresa._id }).sort('-dataFinal');
   return res.status(status).render('empresa/perfil', {
     empresa,
@@ -27,15 +33,23 @@ async function renderizarPerfil(req, res, { erros = {}, valores = {}, status = 2
 
 export default class EmpresaController {
   static async painel(req, res) {
-    const empresa = await Empresa.findOne({ usuario: req.session.usuario.id }).populate('usuario');
+    const empresa = await Empresa.findOne({ usuario: req.session.usuario.id }).populate(
+      'usuario'
+    );
     const idsVagas = await Vaga.find({ empresa: empresa._id }).distinct('_id');
     const [vagasAbertas, candidaturas, convenio, conveniosEmAndamento, conveniosAtivos] =
       await Promise.all([
         Vaga.countDocuments({ empresa: empresa._id, ...filtroVagasPublicas() }),
         Candidatura.countDocuments({ vaga: { $in: idsVagas } }),
         Convenio.findOne({ empresa: empresa._id }).sort('-dataFinal'),
-        Convenio.countDocuments({ empresa: empresa._id, ...filtroGrupoConvenios('andamento') }),
-        Convenio.countDocuments({ empresa: empresa._id, ...filtroGrupoConvenios('ativos') })
+        Convenio.countDocuments({
+          empresa: empresa._id,
+          ...filtroGrupoConvenios('andamento')
+        }),
+        Convenio.countDocuments({
+          empresa: empresa._id,
+          ...filtroGrupoConvenios('ativos')
+        })
       ]);
     res.render('empresa/painel', {
       empresa,
@@ -69,7 +83,8 @@ export default class EmpresaController {
         if (!String(req.body[campo] || '').trim()) erros[campo] = 'Campo obrigatório.';
       }
       if (empresa.statusCadastro !== 'APROVADO') {
-        if (!String(req.body.razaoSocial || '').trim()) erros.razaoSocial = 'Campo obrigatório.';
+        if (!String(req.body.razaoSocial || '').trim())
+          erros.razaoSocial = 'Campo obrigatório.';
         if (!validarCNPJ(req.body.cnpj)) erros.cnpj = 'CNPJ inválido.';
       }
       if (Object.keys(erros).length) {
@@ -84,7 +99,10 @@ export default class EmpresaController {
       empresa.endereco = endereco;
       empresa.telefone = req.body.telefone;
       empresa.emailContato = req.body.emailContato;
-      empresa.responsavel = { nome: req.body.responsavelNome, cargo: req.body.responsavelCargo };
+      empresa.responsavel = {
+        nome: req.body.responsavelNome,
+        cargo: req.body.responsavelCargo
+      };
       empresa.descricao = req.body.descricao;
       empresa.migracaoPendente = false;
       if (req.file) empresa.logo = metadadosUpload(req.file);

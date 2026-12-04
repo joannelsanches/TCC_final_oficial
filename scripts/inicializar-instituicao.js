@@ -6,7 +6,9 @@ import { inicializarDadosInstitucionais } from '../services/dadosInstitucionais.
 try {
   await conectarBanco();
   const { campus, area, curso } = await inicializarDadosInstitucionais();
-  console.log(`Dados institucionais disponíveis: ${campus.nome}, ${area.nome}, ${curso.nome}.`);
+  console.log(
+    `Dados institucionais disponíveis: ${campus.nome}, ${area.nome}, ${curso.nome}.`
+  );
 } catch (erro) {
   console.error(`Não foi possível inicializar os dados institucionais: ${erro.message}`);
   process.exitCode = 1;

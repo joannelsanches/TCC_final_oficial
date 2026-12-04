@@ -12,6 +12,7 @@ import {
   redefinirSenha,
   solicitarRecuperacao
 } from '../services/recuperacaoSenha.js';
+import { limparCookieSessao } from '../services/sessoes.js';
 
 function paginaSenha(
   res,
@@ -36,7 +37,8 @@ export default class RecuperacaoSenhaController {
 
   static async solicitar(req, res) {
     protegerPaginaRecuperacao(res);
-    const email = typeof req.body.email === 'string' ? normalizarEmail(req.body.email) : '';
+    const email =
+      typeof req.body.email === 'string' ? normalizarEmail(req.body.email) : '';
     if (!emailValido(email))
       return res.status(422).render('auth/recuperar-senha', {
         solicitado: false,
@@ -48,7 +50,9 @@ export default class RecuperacaoSenhaController {
     try {
       await solicitarRecuperacao(email, { ip: req.ip });
     } catch {}
-    await aguardar(Math.max(0, TEMPO_RESPOSTA_RECUPERACAO_MS - (performance.now() - inicio)));
+    await aguardar(
+      Math.max(0, TEMPO_RESPOSTA_RECUPERACAO_MS - (performance.now() - inicio))
+    );
     return res.render('auth/recuperar-senha', {
       solicitado: true,
       resposta: RESPOSTA_RECUPERACAO,
@@ -67,9 +71,14 @@ export default class RecuperacaoSenhaController {
     try {
       if (!(await permitirRedefinicao(req.ip)))
         return paginaSenha(res, { estado: 'LIMITE', status: 429 });
-      const resultado = await redefinirSenha(token, req.body.senha, req.body.confirmarSenha, {
-        usuarioDaSessao: req.usuario
-      });
+      const resultado = await redefinirSenha(
+        token,
+        req.body.senha,
+        req.body.confirmarSenha,
+        {
+          usuarioDaSessao: req.usuario
+        }
+      );
       if (resultado.estado === 'FORMULARIO')
         return paginaSenha(res, { token, erros: resultado.erros, status: 422 });
       if (resultado.estado !== 'REDEFINIDA')
@@ -87,7 +96,7 @@ export default class RecuperacaoSenhaController {
           texto: 'Senha do StartIF redefinida. Entre novamente com sua nova senha.'
         };
       } catch {
-        res.clearCookie('connect.sid', { path: '/' });
+        limparCookieSessao(res);
       }
       return res.redirect('/login');
     } catch {

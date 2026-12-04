@@ -19,7 +19,9 @@ async function avaliacaoDoAutor(req, res) {
     return null;
   }
   const tipo =
-    req.session.usuario.tipo === 'ESTUDANTE' ? 'AVALIACAO_ESTUDANTE' : 'AVALIACAO_EMPRESA';
+    req.session.usuario.tipo === 'ESTUDANTE'
+      ? 'AVALIACAO_ESTUDANTE'
+      : 'AVALIACAO_EMPRESA';
   if (String(avaliacao.autor) !== req.session.usuario.id || avaliacao.tipo !== tipo) {
     res.status(403).render('erro/403');
     return null;
@@ -63,7 +65,9 @@ async function carregarContexto(req) {
     })
       .select('estudante vaga')
       .lean();
-    const paresAvaliados = new Set(feitas.map((item) => `${item.estudante}:${item.vaga}`));
+    const paresAvaliados = new Set(
+      feitas.map((item) => `${item.estudante}:${item.vaga}`)
+    );
     const selecionadas = await Candidatura.find({
       _id: { $in: termosAprovados },
       vaga: { $in: vagas },

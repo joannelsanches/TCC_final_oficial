@@ -17,7 +17,7 @@ export function mensagemFalhaMongo(erro) {
   if (/AuthenticationFailed|bad auth|authentication failed|\b18\b/i.test(texto))
     return 'O MongoDB recusou a autenticação. Confira o usuário, a senha e as permissões da conexão em MONGODB_URI.';
   if (/ECONNREFUSED/i.test(texto))
-    return 'A conexão com o MongoDB foi recusada. Se usa um banco local, inicie o servidor mongod. Se usa Atlas, confira se MONGODB_URI aponta para o cluster, em vez do endereço local. Consulte docs/BANCO.md.';
+    return 'A conexão com o MongoDB foi recusada. Se usa um banco local, inicie o servidor mongod. Se usa Atlas, confira se MONGODB_URI aponta para o cluster, em vez do endereço local. Consulte README.md#mongodb.';
   if (/ENOTFOUND|querySrv|EAI_AGAIN|ENODATA/i.test(texto))
     return 'Não foi possível localizar o servidor MongoDB. Confira o endereço do cluster e a resolução DNS da rede.';
   if (/not authorized|Unauthorized|\b13\b/i.test(texto))
@@ -30,7 +30,7 @@ export function mensagemFalhaMongo(erro) {
     )
   )
     return 'O MongoDB não respondeu dentro do limite de conexão. Confira o servidor, o replica set e a liberação de acesso da rede ao cluster.';
-  return 'Não foi possível conectar ao MongoDB. Confira MONGODB_URI e as orientações em docs/BANCO.md. Os detalhes da conexão foram omitidos para proteger as credenciais.';
+  return 'Não foi possível conectar ao MongoDB. Confira MONGODB_URI e as orientações em README.md#mongodb. Os detalhes da conexão foram omitidos para proteger as credenciais.';
 }
 
 function erroConfiguracao(mensagem) {
@@ -46,7 +46,7 @@ export async function conectarBanco({
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri)
     throw erroConfiguracao(
-      'Configure MONGODB_URI no .env ou no ambiente de implantação. Consulte .env.example e docs/BANCO.md.'
+      'Configure MONGODB_URI no .env ou no ambiente de implantação. Consulte .env.example e README.md#mongodb.'
     );
   if (!/^mongodb(?:\+srv)?:\/\/\S+$/.test(uri))
     throw erroConfiguracao(
@@ -66,7 +66,7 @@ export async function conectarBanco({
     const servidor = await mongoose.connection.db.command({ hello: 1 });
     if (!somenteLeitura && !servidor.setName && servidor.msg !== 'isdbgrid')
       throw erroConfiguracao(
-        'O MongoDB está em modo standalone. O StartIF utiliza transações: configure um replica set, como rs0, ou use Atlas. Consulte docs/BANCO.md.'
+        'O MongoDB está em modo standalone. O StartIF utiliza transações: configure um replica set, como rs0, ou use Atlas. Consulte README.md#mongodb.'
       );
     if (!somenteLeitura)
       await mongoose.connection

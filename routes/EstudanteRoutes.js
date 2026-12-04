@@ -7,7 +7,12 @@ import { autenticado, autorizar } from '../middlewares/autenticacao.js';
 
 const router = express.Router();
 router.get('/estudante', autenticado, autorizar('ESTUDANTE'), EstudanteController.painel);
-router.get('/estudante/perfil', autenticado, autorizar('ESTUDANTE'), EstudanteController.perfil);
+router.get(
+  '/estudante/perfil',
+  autenticado,
+  autorizar('ESTUDANTE'),
+  EstudanteController.perfil
+);
 router.post(
   '/estudante/perfil',
   autenticado,
@@ -43,5 +48,9 @@ router.get(
   autorizar('ESTUDANTE'),
   EstudanteController.historico
 );
-router.get('/estudantes/:id/curriculo', autenticado, EstudanteController.curriculoProtegido);
+router.get(
+  '/estudantes/:id/curriculo',
+  autenticado,
+  EstudanteController.curriculoProtegido
+);
 export default router;

@@ -8,7 +8,6 @@ const schema = new mongoose.Schema(
     ultimoInicio: Date,
     ultimoFim: Date,
     resultado: {
-      modoGravacao: { type: Boolean, default: false },
       vagasFechadas: { type: Number, default: 0 },
       conveniosVencidos: { type: Number, default: 0 },
       avisosCriados: { type: Number, default: 0 },

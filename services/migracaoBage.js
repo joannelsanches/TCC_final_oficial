@@ -14,7 +14,8 @@ const normalizar = (valor) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 export const identificarCampusBage = (campus) =>
-  normalizar(campus.cidade) === 'bage' && /(?:^|\b)bage(?:\b|$)/.test(normalizar(campus.nome));
+  normalizar(campus.cidade) === 'bage' &&
+  /(?:^|\b)bage(?:\b|$)/.test(normalizar(campus.nome));
 
 export async function regularizarVinculosBage({ simular = true } = {}) {
   const db = mongoose.connection;
@@ -126,14 +127,21 @@ export async function regularizarVinculosBage({ simular = true } = {}) {
       cursosDaVaga.length > 0 && cursosDaVaga.every((id) => cursosBage.has(String(id)));
     if (campusReconhecido(vaga) && (todosDeBage || !cursosDaVaga.length)) {
       vagasBage.add(String(vaga._id));
-      planejar('vagas', vaga, 'Campus identificado como Bagé e sem conflito com os cursos.');
+      planejar(
+        'vagas',
+        vaga,
+        'Campus identificado como Bagé e sem conflito com os cursos.'
+      );
     } else if (referenciaSemRegistro(vaga) && todosDeBage) {
       vagasBage.add(String(vaga._id));
       planejar('vagas', vaga, 'Todos os cursos compatíveis pertencem a Bagé.');
-    } else pendente('vagas', vaga, 'Campus ou cursos sem comprovação suficiente de Bagé.');
+    } else
+      pendente('vagas', vaga, 'Campus ou cursos sem comprovação suficiente de Bagé.');
   }
   for (const empresa of await db.collection('empresas').find({}).toArray()) {
-    const vinculadas = vagas.filter((vaga) => String(vaga.empresa) === String(empresa._id));
+    const vinculadas = vagas.filter(
+      (vaga) => String(vaga.empresa) === String(empresa._id)
+    );
     if (campusReconhecido(empresa))
       planejar('empresas', empresa, 'Registro institucional identificado como Bagé.');
     else if (
@@ -141,8 +149,13 @@ export async function regularizarVinculosBage({ simular = true } = {}) {
       vinculadas.length &&
       vinculadas.every((vaga) => vagasBage.has(String(vaga._id)))
     ) {
-      planejar('empresas', empresa, 'Vagas vinculadas confirmadas exclusivamente em Bagé.');
-    } else pendente('empresas', empresa, 'Sem vínculo comprovado exclusivamente com Bagé.');
+      planejar(
+        'empresas',
+        empresa,
+        'Vagas vinculadas confirmadas exclusivamente em Bagé.'
+      );
+    } else
+      pendente('empresas', empresa, 'Sem vínculo comprovado exclusivamente com Bagé.');
   }
 
   const antigos = campi.filter(
@@ -164,7 +177,9 @@ export async function regularizarVinculosBage({ simular = true } = {}) {
     }
     await garantirCampusBage({ session });
     for (const { colecao, filtro, update } of alteracoes) {
-      const resultado = await db.collection(colecao).updateOne(filtro, update, { session });
+      const resultado = await db
+        .collection(colecao)
+        .updateOne(filtro, update, { session });
       if (!resultado.matchedCount)
         throw new Error(
           'Um vínculo mudou durante a regularização. Simule novamente antes de aplicar.'
@@ -231,7 +246,10 @@ export async function migrarBage({ simular = true, db = mongoose.connection } = 
     ],
     [
       'estudantes',
-      { campus: { $ne: campusBageId(), $nin: antigosBage }, matriculaRegular: { $ne: false } },
+      {
+        campus: { $ne: campusBageId(), $nin: antigosBage },
+        matriculaRegular: { $ne: false }
+      },
       { $set: { matriculaRegular: false, foraEscopo: true } }
     ],
     [
@@ -295,7 +313,8 @@ export async function migrarBage({ simular = true, db = mongoose.connection } = 
       criaCampus: Boolean(upsert && !quantidade)
     });
     if (!simular) {
-      if (upsert) await db.collection(colecao).updateOne(filtro, update, { upsert: true });
+      if (upsert)
+        await db.collection(colecao).updateOne(filtro, update, { upsert: true });
       else await db.collection(colecao).updateMany(filtro, update);
     }
   }

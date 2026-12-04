@@ -24,11 +24,11 @@ async function ofertaAindaCompativel(notificacao, agora) {
   }).select('curso');
   return Boolean(
     estudante &&
-    (await Vaga.exists({
-      _id: notificacao.referencia,
-      ...filtroVagasPublicas(agora),
-      cursosCompativeis: estudante.curso
-    }))
+      (await Vaga.exists({
+        _id: notificacao.referencia,
+        ...filtroVagasPublicas(agora),
+        cursosCompativeis: estudante.curso
+      }))
   );
 }
 
@@ -85,7 +85,8 @@ export async function processarFila({
     if (!notificacao) break;
     const usuario = await Usuario.findById(notificacao.destinatario);
     let resposta, status;
-    if (!canalPermitido(usuario, 'email', notificacao.email.solicitado)) status = 'DESATIVADO';
+    if (!canalPermitido(usuario, 'email', notificacao.email.solicitado))
+      status = 'DESATIVADO';
     else if (
       notificacao.tipoEvento === 'VAGA_APROVADA' &&
       !(await ofertaAindaCompativel(notificacao, agora))

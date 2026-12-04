@@ -48,8 +48,13 @@ export function tiposDocumentoParaEnvio(termo, usuario, { incluirApolice = true 
       ...DOCUMENTOS_OBRIGATORIOS_INICIAIS.filter((tipo) => tipo !== 'APOLICE_SEGURO'),
       'OUTRO'
     ];
-  else if (perfil === 'ADMIN') tipos = ['PLANO_ATIVIDADES', 'AVALIACAO_INSTALACOES', 'OUTRO'];
-  if (incluirApolice && termo.status !== 'APROVADO' && podePreencherSeguro(termo, usuario))
+  else if (perfil === 'ADMIN')
+    tipos = ['PLANO_ATIVIDADES', 'AVALIACAO_INSTALACOES', 'OUTRO'];
+  if (
+    incluirApolice &&
+    termo.status !== 'APROVADO' &&
+    podePreencherSeguro(termo, usuario)
+  )
     tipos = [...tipos, 'APOLICE_SEGURO'];
   return [...new Set(tipos)];
 }
@@ -123,7 +128,8 @@ export function montarChecklistDocumentos(termo) {
     checklist.push({
       tipo,
       nome: documento?.nome || ROTULOS_DOCUMENTOS[tipo] || tipo.replaceAll('_', ' '),
-      obrigatorio: DOCUMENTOS_OBRIGATORIOS_INICIAIS.includes(tipo) || finais.includes(tipo),
+      obrigatorio:
+        DOCUMENTOS_OBRIGATORIOS_INICIAIS.includes(tipo) || finais.includes(tipo),
       status: statusDocumento(documento),
       documento: documento || null
     });

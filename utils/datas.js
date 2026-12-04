@@ -1,5 +1,3 @@
-import { modoGravacaoAtivo } from './modoGravacao.js';
-
 const FUSO_INSTITUCIONAL = 'America/Sao_Paulo';
 
 export function dataValida(valor) {
@@ -87,5 +85,5 @@ export function inicioDoDiaInstitucional(
 export function prazoAindaValido(prazo, referencia = new Date()) {
   if (!dataValida(prazo)) return false;
   const dataPrazo = new Date(prazo);
-  return modoGravacaoAtivo() || dataPrazo >= inicioDoDiaInstitucional(referencia);
+  return dataPrazo >= inicioDoDiaInstitucional(referencia);
 }

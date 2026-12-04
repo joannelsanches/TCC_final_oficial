@@ -14,12 +14,18 @@ export async function migrarCanais({ simular = true } = {}) {
     .listCollections({ name: Notificacao.collection.collectionName })
     .hasNext();
   const indices = existe ? await Notificacao.collection.indexes() : [];
-  const camposDoCanal = new Set(Object.keys(Notificacao.schema.path('email').schema.paths));
+  const camposDoCanal = new Set(
+    Object.keys(Notificacao.schema.path('email').schema.paths)
+  );
   const canaisRemovidos = new Set();
   for (const indice of indices) {
     for (const campo of Object.keys(indice.key)) {
       const [raiz, ...partes] = campo.split('.');
-      if (!camposPermitidos.has(raiz) && partes.length && camposDoCanal.has(partes.join('.')))
+      if (
+        !camposPermitidos.has(raiz) &&
+        partes.length &&
+        camposDoCanal.has(partes.join('.'))
+      )
         canaisRemovidos.add(raiz);
     }
   }
@@ -27,7 +33,11 @@ export async function migrarCanais({ simular = true } = {}) {
   async function removerCampos(colecao, registro, removidos, atualizacao) {
     const chave = createHash('sha256')
       .update(
-        JSON.stringify({ colecao: colecao.collectionName, id: String(registro._id), removidos })
+        JSON.stringify({
+          colecao: colecao.collectionName,
+          id: String(registro._id),
+          removidos
+        })
       )
       .digest('hex');
     await mongoose.connection.transaction(async (session) => {
@@ -43,10 +53,15 @@ export async function migrarCanais({ simular = true } = {}) {
         },
         { upsert: true, session }
       );
-      const filtro = { _id: registro._id, ...Object.fromEntries(Object.entries(removidos)) };
+      const filtro = {
+        _id: registro._id,
+        ...Object.fromEntries(Object.entries(removidos))
+      };
       const alterado = await colecao.updateOne(filtro, atualizacao, { session });
       if (!alterado.matchedCount)
-        throw new Error('Um registro mudou durante a migração. Execute a rotina novamente.');
+        throw new Error(
+          'Um registro mudou durante a migração. Execute a rotina novamente.'
+        );
     });
   }
 

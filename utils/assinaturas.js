@@ -1,4 +1,8 @@
-import { erroDataCivil, errosDatasFormulario, inicioDoDiaInstitucional } from './datas.js';
+import {
+  erroDataCivil,
+  errosDatasFormulario,
+  inicioDoDiaInstitucional
+} from './datas.js';
 
 export function erroDatasAssinaturas(assinaturas = [], agora = new Date()) {
   for (const assinatura of assinaturas) {
@@ -39,7 +43,8 @@ export function errosAssinaturasFormulario(body, tipo = 'termo') {
 
 function possuiAssinatura(assinaturas, papel) {
   return assinaturas.some(
-    (assinatura) => assinatura.papel === papel && assinatura.nome && assinatura.dataAssinatura
+    (assinatura) =>
+      assinatura.papel === papel && assinatura.nome && assinatura.dataAssinatura
   );
 }
 
@@ -90,5 +95,7 @@ export function papeisObrigatoriosTce(termo) {
 
 export function assinaturasTceCompletas(termo) {
   const assinaturas = termo?.assinaturas || [];
-  return papeisObrigatoriosTce(termo).every((papel) => possuiAssinatura(assinaturas, papel));
+  return papeisObrigatoriosTce(termo).every((papel) =>
+    possuiAssinatura(assinaturas, papel)
+  );
 }

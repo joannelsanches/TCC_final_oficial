@@ -15,7 +15,12 @@ dotenv.config({
 });
 
 try {
-  const { ADMIN_NOME, ADMIN_EMAIL, ADMIN_SENHA, ADMIN_FUNCAO = 'ADMINISTRADOR' } = process.env;
+  const {
+    ADMIN_NOME,
+    ADMIN_EMAIL,
+    ADMIN_SENHA,
+    ADMIN_FUNCAO = 'ADMINISTRADOR'
+  } = process.env;
 
   const ausentes = ['ADMIN_NOME', 'ADMIN_EMAIL', 'ADMIN_SENHA'].filter(
     (nome) => !process.env[nome]
@@ -23,7 +28,9 @@ try {
   if (ausentes.length) throw new Error(`Configure no .env: ${ausentes.join(', ')}.`);
   const senhasFracas = ['senha123', 'password', 'administrador', 'admin123'];
   if (ADMIN_SENHA.length < 8 || senhasFracas.includes(ADMIN_SENHA.toLowerCase())) {
-    throw new Error('ADMIN_SENHA deve ter pelo menos 8 caracteres e não pode ser uma senha comum.');
+    throw new Error(
+      'ADMIN_SENHA deve ter pelo menos 8 caracteres e não pode ser uma senha comum.'
+    );
   }
 
   await conectarBanco();

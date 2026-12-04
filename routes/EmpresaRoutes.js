@@ -7,7 +7,12 @@ import { uploadLogoEmpresa } from '../config/upload.js';
 
 const router = express.Router();
 router.get('/empresa', autenticado, autorizar('EMPRESA'), EmpresaController.painel);
-router.get('/empresa/perfil', autenticado, autorizar('EMPRESA'), EmpresaController.perfil);
+router.get(
+  '/empresa/perfil',
+  autenticado,
+  autorizar('EMPRESA'),
+  EmpresaController.perfil
+);
 router.post(
   '/empresa/perfil',
   autenticado,

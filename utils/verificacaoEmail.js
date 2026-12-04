@@ -38,7 +38,8 @@ export function urlConta(caminho) {
     throw new Error('Configure URL_BASE para enviar mensagens de acesso.');
   }
   const local =
-    base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
+    base.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
   if (
     (!local && base.protocol !== 'https:') ||
     base.username ||
@@ -50,7 +51,8 @@ export function urlConta(caminho) {
       'URL_BASE deve usar HTTPS, ou HTTP em localhost, sem credenciais ou parâmetros.'
     );
   const url = new URL(caminho, base.origin);
-  if (url.origin !== base.origin) throw new Error('O endereço deve pertencer ao StartIF.');
+  if (url.origin !== base.origin)
+    throw new Error('O endereço deve pertencer ao StartIF.');
   return url;
 }
 

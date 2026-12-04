@@ -12,11 +12,20 @@ const router = express.Router();
 router.get('/recuperar-senha', RecuperacaoSenhaController.formulario);
 router.post('/recuperar-senha', verificarCsrf, RecuperacaoSenhaController.solicitar);
 router.get('/recuperar-senha/redefinir', RecuperacaoSenhaController.redefinirForm);
-router.post('/recuperar-senha/redefinir', verificarCsrf, RecuperacaoSenhaController.redefinir);
+router.post(
+  '/recuperar-senha/redefinir',
+  verificarCsrf,
+  RecuperacaoSenhaController.redefinir
+);
 router.get('/auth/google', visitante, GoogleAuthController.entrar);
 router.get('/auth/google/callback', GoogleAuthController.callback);
 router.get('/auth/google/completar', visitante, GoogleAuthController.completarForm);
-router.post('/auth/google/completar', visitante, verificarCsrf, GoogleAuthController.completar);
+router.post(
+  '/auth/google/completar',
+  visitante,
+  verificarCsrf,
+  GoogleAuthController.completar
+);
 router.get('/confirmar-email', sessaoIdentificada, VerificacaoEmailController.pendente);
 router.post(
   '/confirmar-email/reenviar',
@@ -25,13 +34,22 @@ router.post(
   VerificacaoEmailController.reenviar
 );
 router.get('/confirmar-email/validar', VerificacaoEmailController.formulario);
-router.post('/confirmar-email/validar', verificarCsrf, VerificacaoEmailController.confirmar);
+router.post(
+  '/confirmar-email/validar',
+  verificarCsrf,
+  VerificacaoEmailController.confirmar
+);
 router.get('/login', visitante, AuthController.loginForm);
 router.post('/login', visitante, verificarCsrf, AuthController.entrar);
 router.post('/logout', verificarCsrf, AuthController.sair);
 router.get('/cadastro', visitante, AuthController.escolhaCadastro);
 router.get('/cadastro/estudante', visitante, AuthController.cadastroEstudanteForm);
-router.post('/cadastro/estudante', visitante, verificarCsrf, AuthController.cadastrarEstudante);
+router.post(
+  '/cadastro/estudante',
+  visitante,
+  verificarCsrf,
+  AuthController.cadastrarEstudante
+);
 router.get('/cadastro/empresa', visitante, AuthController.cadastroEmpresaForm);
 router.post(
   '/cadastro/empresa',

@@ -10,8 +10,11 @@ import { pertenceABage } from '../utils/campus.js';
 import { NOME_CAMPUS } from '../utils/escopoInstitucional.js';
 import { buscarConvenioVigente, exigeConvenio } from '../services/convenios.js';
 import mongoose from '../config/conexao.js';
-import { dataValida, inicioDoDiaInstitucional, errosDatasFormulario } from '../utils/datas.js';
-import { modoGravacaoAtivo } from '../utils/modoGravacao.js';
+import {
+  dataValida,
+  inicioDoDiaInstitucional,
+  errosDatasFormulario
+} from '../utils/datas.js';
 import Termo from '../models/TermoCompromisso.js';
 import Candidatura from '../models/Candidatura.js';
 import Estudante from '../models/Estudante.js';
@@ -128,7 +131,11 @@ function validarTermoParaEnvio(termo) {
     (!termo.supervisorEmpresa?.formacao && !termo.supervisorEmpresa?.experiencia)
   )
     return 'Os dados do supervisor estão incompletos.';
-  if (!termo.seguro?.seguradora || !termo.seguro?.numeroApolice || !termo.seguro?.responsavel)
+  if (
+    !termo.seguro?.seguradora ||
+    !termo.seguro?.numeroApolice ||
+    !termo.seguro?.responsavel
+  )
     return 'Informe os dados completos do seguro.';
   if (!termo.seguro?.vigenciaInicio || !termo.seguro?.vigenciaFim)
     return 'Informe a vigência completa do seguro.';
@@ -222,7 +229,13 @@ async function carregarPaginaTermos(req) {
 export async function renderizarPaginaTermos(
   req,
   res,
-  { erros = {}, valores = {}, status = 200, termoExpandido = null, formularioAtivo = null } = {}
+  {
+    erros = {},
+    valores = {},
+    status = 200,
+    termoExpandido = null,
+    formularioAtivo = null
+  } = {}
 ) {
   const pagina = await carregarPaginaTermos(req);
   return res.status(status).render(pagina.view, {
@@ -294,9 +307,9 @@ export default class TermoController {
 
   static async solicitar(req, res) {
     try {
-      const estudante = await Estudante.findOne({ usuario: req.session.usuario.id }).populate(
-        'curso'
-      );
+      const estudante = await Estudante.findOne({
+        usuario: req.session.usuario.id
+      }).populate('curso');
       if (!estudante?.matriculaRegular || !pertenceABage(estudante.campus))
         return renderizarPaginaTermos(req, res, {
           erros: { geral: 'A matrícula precisa estar regular para solicitar o termo.' },
@@ -324,7 +337,6 @@ export default class TermoController {
         });
       const vaga = candidatura.vaga;
       if (
-        !modoGravacaoAtivo() &&
         vaga.modalidadeEstagio === 'OBRIGATORIO' &&
         Number(estudante.semestre || 0) <
           Number(estudante.curso.regrasEstagio?.periodoMinimoObrigatorio || 1)
@@ -355,7 +367,8 @@ export default class TermoController {
         telefone: req.body.orientadorTelefone
       };
       const erros = {};
-      if (!professor.nome) erros.orientadorNome = 'Informe o nome do professor orientador.';
+      if (!professor.nome)
+        erros.orientadorNome = 'Informe o nome do professor orientador.';
       if (!professor.email || !/^\S+@\S+\.\S+$/.test(professor.email))
         erros.orientadorEmail = 'Informe um e-mail válido do professor orientador.';
       if (!req.body.seguroResponsavel)
@@ -368,7 +381,11 @@ export default class TermoController {
           erros.representanteLegalCpf = 'Informe um CPF válido do responsável legal.';
       }
       if (Object.keys(erros).length)
-        return renderizarPaginaTermos(req, res, { erros, valores: req.body, status: 422 });
+        return renderizarPaginaTermos(req, res, {
+          erros,
+          valores: req.body,
+          status: 422
+        });
       const termo = new Termo({
         candidatura: candidatura._id,
         estudante: estudante._id,
@@ -432,7 +449,12 @@ export default class TermoController {
         if (exigeConvenio([estudante.curso], vaga.empresa)) {
           const Convenio = (await import('../models/Convenio.js')).default;
           const vigente = await Convenio.findOneAndUpdate(
-            { _id: convenio._id, status: 'ATIVO', arquivado: { $ne: true }, __v: convenio.__v },
+            {
+              _id: convenio._id,
+              status: 'ATIVO',
+              arquivado: { $ne: true },
+              __v: convenio.__v
+            },
             { $inc: { __v: 1 } },
             { session }
           );
@@ -490,12 +512,20 @@ export default class TermoController {
       return res.status(403).render('erro/403');
     const termo = req.termo;
     if (!['RASCUNHO', 'AGUARDANDO_ASSINATURAS', 'REPROVADO'].includes(termo.status))
-      return voltarComErro(req, res, 'Este termo não permite correção de rascunho.', '/termos');
+      return voltarComErro(
+        req,
+        res,
+        'Este termo não permite correção de rascunho.',
+        '/termos'
+      );
     const nome = String(req.body.orientadorNome || '').trim();
     const email = String(req.body.orientadorEmail || '').trim();
     if (!nome || !/^\S+@\S+\.\S+$/.test(email))
       return voltarComErro(req, res, 'Informe orientador e e-mail válidos.', '/termos');
-    if (nome !== termo.professorOrientador.nome || email !== termo.professorOrientador.email) {
+    if (
+      nome !== termo.professorOrientador.nome ||
+      email !== termo.professorOrientador.email
+    ) {
       termo.professorOrientador.nome = nome;
       termo.professorOrientador.email = email;
       preservarTceAnterior(termo, 'TCE anterior à correção do orientador');
@@ -541,7 +571,9 @@ export default class TermoController {
     for (const campo of ['coberturaMorteAcidental', 'coberturaInvalidez']) {
       const valor = req.body[campo];
       seguro[campo] =
-        typeof valor === 'string' && /^\d+(?:\.\d+)?$/.test(valor.trim()) ? Number(valor) : NaN;
+        typeof valor === 'string' && /^\d+(?:\.\d+)?$/.test(valor.trim())
+          ? Number(valor)
+          : NaN;
     }
     seguro.vigenciaInicio = req.body.seguroVigenciaInicio;
     seguro.vigenciaFim = req.body.seguroVigenciaFim;
@@ -605,12 +637,19 @@ export default class TermoController {
       );
     } else {
       if (alterado && anterior.seguradora)
-        termo.historicoSeguros.push({ dados: anterior, alteradoPor: req.session.usuario.id });
+        termo.historicoSeguros.push({
+          dados: anterior,
+          alteradoPor: req.session.usuario.id
+        });
       termo.seguro = seguro;
       if (req.file)
         registrarDocumento(
           termo,
-          { ...metadadosUpload(req.file), tipo: 'APOLICE_SEGURO', nome: 'Apólice de seguro' },
+          {
+            ...metadadosUpload(req.file),
+            tipo: 'APOLICE_SEGURO',
+            nome: 'Apólice de seguro'
+          },
           req.session.usuario
         );
       if (alterado && termo.tceAssinado?.caminho) {
@@ -627,7 +666,9 @@ export default class TermoController {
     try {
       await termo.save();
     } catch {
-      return falhar('O termo mudou durante a operação. Atualize a página e envie novamente.');
+      return falhar(
+        'O termo mudou durante a operação. Atualize a página e envie novamente.'
+      );
     }
     req.uploadsPersistidos = true;
     const texto =
@@ -653,9 +694,14 @@ export default class TermoController {
   }
 
   static async apolicePendente(req, res) {
-    return servirArquivo(res, req.termo.atualizacaoSeguroPendente?.apolice, 'documentos', {
-      download: req.query.visualizar !== '1'
-    });
+    return servirArquivo(
+      res,
+      req.termo.atualizacaoSeguroPendente?.apolice,
+      'documentos',
+      {
+        download: req.query.visualizar !== '1'
+      }
+    );
   }
 
   static async registrarAditivo(req, res) {
@@ -696,17 +742,14 @@ export default class TermoController {
     const assinaturas = assinaturasDoFormulario(req.body);
     const papeis = papeisObrigatoriosTce(termo);
     const dataEfeito = new Date(req.body.dataEfeito);
-    const gravacao = modoGravacaoAtivo();
     if (
       !dataValida(req.body.dataEfeito) ||
       !dataValida(req.body.periodoFim) ||
-      (!gravacao && dataEfeito.getTime() !== inicioDoDiaInstitucional().getTime()) ||
+      dataEfeito.getTime() !== inicioDoDiaInstitucional().getTime() ||
       dataEfeito > new Date(req.body.periodoFim)
     )
       return falhar(
-        gravacao
-          ? 'Informe datas válidas: o efeito do aditivo não pode ultrapassar o novo fim do estágio.'
-          : 'Registre o aditivo no dia de início dos efeitos, sem retroagir.'
+        'Registre o aditivo no dia de início dos efeitos, sem retroagir, e antes do novo fim do estágio.'
       );
     if (
       papeis.some(
@@ -717,7 +760,7 @@ export default class TermoController {
               a.nome &&
               a.funcao &&
               dataValida(a.dataAssinatura) &&
-              (gravacao || new Date(a.dataAssinatura) < dataEfeito)
+              new Date(a.dataAssinatura) < dataEfeito
           )
       )
     )
@@ -752,7 +795,8 @@ export default class TermoController {
     proposto.jornada.horarioFim = req.body.horarioFim;
     proposto.bolsa = Number(req.body.bolsa);
     proposto.auxilioTransporte = Number(req.body.auxilioTransporte);
-    if (propostaSeguro?.apolice?.caminho) proposto.seguro = propostaSeguro.dados.toObject();
+    if (propostaSeguro?.apolice?.caminho)
+      proposto.seguro = propostaSeguro.dados.toObject();
     if (
       Object.hasOwn(req.body, 'seguroVigenciaFim') &&
       (!dataValida(req.body.seguroVigenciaFim) ||
@@ -874,9 +918,9 @@ export default class TermoController {
       return voltarComErro(req, res, texto, '/termos', status);
     };
     if (
-      !tiposDocumentoParaEnvio(termo, req.session.usuario, { incluirApolice: false }).includes(
-        tipo
-      )
+      !tiposDocumentoParaEnvio(termo, req.session.usuario, {
+        incluirApolice: false
+      }).includes(tipo)
     ) {
       await limparUploads(req);
       return res.status(403).render('erro/403');
@@ -1055,9 +1099,9 @@ export default class TermoController {
   static async documento(req, res) {
     if (!mongoose.isObjectIdOrHexString(req.params.documentoId))
       return res.status(404).render('erro/404');
-    const termo = await Termo.findOne({ 'documentos._id': req.params.documentoId }).populate(
-      'estudante empresa'
-    );
+    const termo = await Termo.findOne({
+      'documentos._id': req.params.documentoId
+    }).populate('estudante empresa');
     if (!termo) return res.status(404).render('erro/404');
     const permitido = await termoPermitido(req, termo._id);
     if (!permitido) return res.status(403).render('erro/403');
@@ -1122,7 +1166,12 @@ export default class TermoController {
     const aprovar = req.body.decisao === 'aprovar';
     const motivo = String(req.body.motivoRejeicao || '').trim();
     if (!aprovar && !motivo)
-      return voltarComErro(req, res, 'Informe o motivo da rejeição do documento.', '/termos');
+      return voltarComErro(
+        req,
+        res,
+        'Informe o motivo da rejeição do documento.',
+        '/termos'
+      );
     documento.status = aprovar ? 'APROVADO' : 'REJEITADO';
     documento.validado = aprovar;
     documento.dataAnalise = new Date();
@@ -1136,7 +1185,9 @@ export default class TermoController {
     );
     if (aprovar && documento.tipo === 'RELATORIO') {
       const proximo = new Date();
-      proximo.setMonth(proximo.getMonth() + Number(termo.periodicidadeRelatoriosMeses || 6));
+      proximo.setMonth(
+        proximo.getMonth() + Number(termo.periodicidadeRelatoriosMeses || 6)
+      );
       termo.proximoRelatorio =
         proximo > new Date(termo.periodo.fim) ? termo.periodo.fim : proximo;
     }
@@ -1153,9 +1204,10 @@ export default class TermoController {
   }
 
   static async analisar(req, res) {
-    const termo = await Termo.findOne({ _id: req.params.id, status: 'PENDENTE' }).populate(
-      'estudante candidatura empresa curso'
-    );
+    const termo = await Termo.findOne({
+      _id: req.params.id,
+      status: 'PENDENTE'
+    }).populate('estudante candidatura empresa curso');
     if (!termo)
       return voltarComErro(req, res, 'O termo não está aguardando análise.', '/termos');
     completarDadosInstitucionais(termo);
@@ -1225,17 +1277,35 @@ export default class TermoController {
           '/termos'
         );
       if (termo.empresa.statusCadastro !== 'APROVADO')
-        return voltarComErro(req, res, 'O cadastro da empresa não está aprovado.', '/termos');
+        return voltarComErro(
+          req,
+          res,
+          'O cadastro da empresa não está aprovado.',
+          '/termos'
+        );
       const convenioVigente = await buscarConvenioVigente(termo.empresa._id);
-      if (exigeConvenio(termo.curso ? [termo.curso] : [], termo.empresa) && !convenioVigente)
-        return voltarComErro(req, res, 'O convênio assinado não está vigente.', '/termos');
+      if (
+        exigeConvenio(termo.curso ? [termo.curso] : [], termo.empresa) &&
+        !convenioVigente
+      )
+        return voltarComErro(
+          req,
+          res,
+          'O convênio assinado não está vigente.',
+          '/termos'
+        );
       if (
         Number(termo.jornada.cargaDiaria) >
           Number(termo.curso?.regrasEstagio?.cargaHorariaDiariaMaxima || 6) ||
         Number(termo.jornada.cargaSemanal) >
           Number(termo.curso?.regrasEstagio?.cargaHorariaSemanalMaxima || 30)
       )
-        return voltarComErro(req, res, 'A jornada ultrapassa a regra do curso.', '/termos');
+        return voltarComErro(
+          req,
+          res,
+          'A jornada ultrapassa a regra do curso.',
+          '/termos'
+        );
       if (
         termo.modalidade === 'NAO_OBRIGATORIO' &&
         (Number(termo.bolsa) <= 0 || Number(termo.auxilioTransporte) <= 0)
@@ -1276,7 +1346,12 @@ export default class TermoController {
     termo.justificativa = aprovar ? '' : req.body.justificativa.trim();
     termo.dataAnalise = new Date();
     termo.dataAprovacao = aprovar ? new Date() : undefined;
-    registrarHistoricoStatus(termo, termo.status, req.session.usuario.id, termo.justificativa);
+    registrarHistoricoStatus(
+      termo,
+      termo.status,
+      req.session.usuario.id,
+      termo.justificativa
+    );
     await termo.save();
     await notificarParticipantes(
       termo,
@@ -1314,14 +1389,14 @@ export default class TermoController {
         'O TCE assinado, os signatários e os documentos obrigatórios precisam estar validados.',
         '/termos'
       );
-    if (!modoGravacaoAtivo() && new Date(termo.periodo.fim) < new Date())
+    if (new Date(termo.periodo.fim) < inicioDoDiaInstitucional())
       return voltarComErro(
         req,
         res,
         'A vigência prevista já encerrou. Formalize um aditivo antes de iniciar.',
         '/termos'
       );
-    if (!modoGravacaoAtivo() && new Date(termo.periodo.inicio) > new Date())
+    if (new Date(termo.periodo.inicio) > inicioDoDiaInstitucional())
       return voltarComErro(
         req,
         res,
@@ -1337,7 +1412,9 @@ export default class TermoController {
       'Início registrado após aprovação documental.'
     );
     const proximo = new Date(termo.dataInicioEfetivo);
-    proximo.setMonth(proximo.getMonth() + Number(termo.periodicidadeRelatoriosMeses || 6));
+    proximo.setMonth(
+      proximo.getMonth() + Number(termo.periodicidadeRelatoriosMeses || 6)
+    );
     termo.proximoRelatorio =
       proximo > new Date(termo.periodo.fim) ? termo.periodo.fim : proximo;
     const existe = termo.estudante.historicoEstagios.some(
@@ -1370,7 +1447,8 @@ export default class TermoController {
       status: 'APROVADO',
       situacaoEstagio: 'EM_ANDAMENTO'
     }).populate('estudante candidatura curso');
-    if (!termo) return voltarComErro(req, res, 'O estágio não está em andamento.', '/termos');
+    if (!termo)
+      return voltarComErro(req, res, 'O estágio não está em andamento.', '/termos');
     const necessarios = documentosEncerramento(termo);
     if (!documentosAprovados(termo, necessarios))
       return voltarComErro(
@@ -1394,7 +1472,7 @@ export default class TermoController {
         'Informe uma carga cumprida válida, igual ou maior que zero.',
         '/termos'
       );
-    if (!modoGravacaoAtivo() && termo.modalidade === 'OBRIGATORIO' && horas < minimo)
+    if (termo.modalidade === 'OBRIGATORIO' && horas < minimo)
       return voltarComErro(
         req,
         res,
@@ -1436,7 +1514,8 @@ export default class TermoController {
       status: 'APROVADO',
       situacaoEstagio: 'EM_ANDAMENTO'
     }).populate('estudante candidatura');
-    if (!termo) return voltarComErro(req, res, 'O estágio não está em andamento.', '/termos');
+    if (!termo)
+      return voltarComErro(req, res, 'O estágio não está em andamento.', '/termos');
     if (!String(req.body.justificativa || '').trim())
       return voltarComErro(req, res, 'Informe o motivo da rescisão.', '/termos');
     if (!documentosAprovados(termo, documentosEncerramento(termo, true)))

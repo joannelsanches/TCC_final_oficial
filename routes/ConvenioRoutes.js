@@ -17,7 +17,8 @@ router.use(
       const convenio = await Convenio.findById(req.params.id);
       if (convenio?.arquivado)
         return res.status(409).render('erro/403', {
-          detalhe: 'Convênio arquivado: somente consulta e download do histórico são permitidos.'
+          detalhe:
+            'Convênio arquivado: somente consulta e download do histórico são permitidos.'
         });
       return next();
     } catch (erro) {
@@ -25,7 +26,12 @@ router.use(
     }
   }
 );
-router.get('/admin/convenios', autenticado, autorizar('ADMIN'), ConvenioController.listar);
+router.get(
+  '/admin/convenios',
+  autenticado,
+  autorizar('ADMIN'),
+  ConvenioController.listar
+);
 router.post(
   '/admin/convenios',
   autenticado,

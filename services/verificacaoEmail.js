@@ -120,7 +120,10 @@ export async function consultarConfirmacao(token, agora = new Date()) {
   const usuario = await Usuario.findOne({
     ativo: true,
     tipo: { $in: PERFIS_COM_CONFIRMACAO },
-    $or: [{ 'verificacaoEmail.tokenHash': hash }, { 'verificacaoEmail.tokenUsadoHash': hash }]
+    $or: [
+      { 'verificacaoEmail.tokenHash': hash },
+      { 'verificacaoEmail.tokenUsadoHash': hash }
+    ]
   }).select('+verificacaoEmail.tokenHash +verificacaoEmail.tokenUsadoHash');
   if (!usuario || usuario.email !== usuario.verificacaoEmail.email)
     return { estado: 'INVALIDO' };
@@ -130,7 +133,10 @@ export async function consultarConfirmacao(token, agora = new Date()) {
   return { estado: 'VALIDO', usuario, hash };
 }
 
-export async function confirmarEmail(token, { usuarioDaSessao, agora = new Date() } = {}) {
+export async function confirmarEmail(
+  token,
+  { usuarioDaSessao, agora = new Date() } = {}
+) {
   const consulta = await consultarConfirmacao(token, agora);
   if (consulta.estado !== 'VALIDO') return { estado: consulta.estado };
   if (usuarioDaSessao && String(usuarioDaSessao._id) !== String(consulta.usuario._id))

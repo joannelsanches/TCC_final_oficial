@@ -43,7 +43,10 @@ function caminhos(obj, prefixo = '') {
 function localizarUpload(caminho) {
   const normalizado = caminho.replaceAll('\\', '/');
   const partes = normalizado.split('/');
-  if (normalizado.includes('\0') || partes.some((parte) => parte === '..' || parte === '.'))
+  if (
+    normalizado.includes('\0') ||
+    partes.some((parte) => parte === '..' || parte === '.')
+  )
     return null;
 
   const pastaAtual = pastas.find((pasta) => caminhoPertenceAPasta(caminho, pasta));
@@ -88,7 +91,13 @@ try {
   const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
     bucketName: 'arquivosStartif'
   });
-  for (const colecao of ['empresas', 'estudantes', 'vagas', 'convenios', 'termocompromissos']) {
+  for (const colecao of [
+    'empresas',
+    'estudantes',
+    'vagas',
+    'convenios',
+    'termocompromissos'
+  ]) {
     for await (const registro of mongoose.connection.collection(colecao).find({})) {
       for (const [campo, caminho] of caminhos(registro)) {
         if (caminho.startsWith('gridfs:')) continue;
@@ -112,7 +121,10 @@ try {
           continue;
         }
         if (!arquivoLocal) {
-          ignorar(referencia, 'O destino não é um arquivo regular dentro da pasta permitida.');
+          ignorar(
+            referencia,
+            'O destino não é um arquivo regular dentro da pasta permitida.'
+          );
           continue;
         }
 
@@ -142,7 +154,10 @@ try {
             );
             if (!atualizacao.matchedCount) {
               relatorio.conflitos.push(referencia);
-              if (arquivoNovo && !(await colecaoAtual.findOne({ _id: registro._id, [campo]: destino })))
+              if (
+                arquivoNovo &&
+                !(await colecaoAtual.findOne({ _id: registro._id, [campo]: destino }))
+              )
                 await bucket.delete(arquivoNovo).catch(() => {});
               continue;
             }

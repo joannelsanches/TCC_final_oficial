@@ -32,7 +32,9 @@ export default class NotificacaoController {
       { lida: true, dataLeitura: new Date() }
     );
     const link = notificacao?.link;
-    res.redirect(link?.startsWith('/') && !link.startsWith('//') ? link : '/notificacoes');
+    res.redirect(
+      link?.startsWith('/') && !link.startsWith('//') ? link : '/notificacoes'
+    );
   }
   static async marcarTodasLidas(req, res) {
     await Notificacao.updateMany(
@@ -43,17 +45,29 @@ export default class NotificacaoController {
     res.redirect('/notificacoes?status=lidas');
   }
   static async formularioAdmin(req, res) {
-    res.render('admin/notificacoes', { cursos: await Curso.find({ ativo: true }).sort('nome') });
+    res.render('admin/notificacoes', {
+      cursos: await Curso.find({ ativo: true }).sort('nome')
+    });
   }
   static async enviar(req, res) {
     try {
       let destinatarios;
       if (req.body.publico === 'CURSO' && !req.body.curso)
-        return voltarComErro(req, res, 'Selecione o curso destinatário.', '/admin/notificacoes');
+        return voltarComErro(
+          req,
+          res,
+          'Selecione o curso destinatário.',
+          '/admin/notificacoes'
+        );
       if (req.body.publico === 'CURSO')
-        destinatarios = await Estudante.find({ curso: req.body.curso }).distinct('usuario');
+        destinatarios = await Estudante.find({ curso: req.body.curso }).distinct(
+          'usuario'
+        );
       else if (['ESTUDANTE', 'EMPRESA', 'ADMIN'].includes(req.body.publico))
-        destinatarios = await Usuario.find({ tipo: req.body.publico, ativo: true }).distinct('_id');
+        destinatarios = await Usuario.find({
+          tipo: req.body.publico,
+          ativo: true
+        }).distinct('_id');
       else destinatarios = await Usuario.find({ ativo: true }).distinct('_id');
       const link =
         req.body.link?.startsWith('/') && !req.body.link.startsWith('//')
@@ -67,10 +81,19 @@ export default class NotificacaoController {
           tipoEvento: 'INSTITUCIONAL',
           enviarPorEmail: req.body.enviarEmail === 'on'
         });
-      mensagem(req, 'sucesso', `Notificação enviada para ${destinatarios.length} usuário(s).`);
+      mensagem(
+        req,
+        'sucesso',
+        `Notificação enviada para ${destinatarios.length} usuário(s).`
+      );
       res.redirect('/admin/notificacoes');
     } catch (erro) {
-      voltarComErro(req, res, 'Não foi possível enviar as notificações.', '/admin/notificacoes');
+      voltarComErro(
+        req,
+        res,
+        'Não foi possível enviar as notificações.',
+        '/admin/notificacoes'
+      );
     }
   }
 }

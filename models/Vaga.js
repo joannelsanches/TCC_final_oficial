@@ -1,5 +1,9 @@
 import mongoose from '../config/conexao.js';
-import { arquivoImagemSchema, enderecoSchema, historicoStatusSchema } from './schemasComuns.js';
+import {
+  arquivoImagemSchema,
+  enderecoSchema,
+  historicoStatusSchema
+} from './schemasComuns.js';
 import { campusPadrao } from '../utils/campus.js';
 import {
   aplicarDatasCivis,

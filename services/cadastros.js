@@ -22,7 +22,9 @@ export async function criarCadastro(dadosUsuario, dadosPerfil) {
     )
       throw new Error('Selecione um curso ativo do Campus Bagé.');
     [usuario] = await Usuario.create([dadosUsuario], { session });
-    await ModeloPerfil.create([{ ...dadosPerfil, campus, usuario: usuario._id }], { session });
+    await ModeloPerfil.create([{ ...dadosPerfil, campus, usuario: usuario._id }], {
+      session
+    });
   });
   return usuario;
 }

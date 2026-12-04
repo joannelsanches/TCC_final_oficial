@@ -127,7 +127,9 @@ aplicarDatasCivis(schema, {
   dataInicial: { rotulo: 'O início da vigência do convênio' },
   dataFinal: { rotulo: 'O fim da vigência do convênio' }
 });
-const regraAssinatura = { dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true } };
+const regraAssinatura = {
+  dataAssinatura: { rotulo: 'A data da assinatura', naoFutura: true }
+};
 aplicarDatasCivis(documentoAssinadoSchema, regraAssinatura);
 aplicarDatasCivis(schema.path('assinaturas').schema, regraAssinatura);
 validarAtualizacoesDeDatas(schema);

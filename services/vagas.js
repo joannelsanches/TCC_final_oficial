@@ -7,13 +7,12 @@ import Notificacao from '../models/Notificacao.js';
 import { removerArquivoSeguro } from '../utils/arquivos.js';
 import { campusBageId } from '../utils/campus.js';
 import { inicioDoDiaInstitucional } from '../utils/datas.js';
-import { filtroDePrazo } from '../utils/modoGravacao.js';
 
 export const filtroVagasPublicas = (data = new Date()) => ({
   status: 'ABERTA',
   arquivada: { $ne: true },
   campus: campusBageId(),
-  prazo: { $type: 'date', ...filtroDePrazo({ $gte: inicioDoDiaInstitucional(data) }) }
+  prazo: { $type: 'date', $gte: inicioDoDiaInstitucional(data) }
 });
 
 export async function excluirOuArquivarVaga(vaga, usuarioId) {
@@ -64,11 +63,16 @@ export async function excluirOuArquivarVaga(vaga, usuarioId) {
       mensagem:
         'Vaga arquivada para preservar as notificações anteriores. Ela não recebe novas candidaturas.'
     };
-  const removida = await Vaga.deleteOne({ _id: vaga._id, arquivada: true, __v: atual.__v });
+  const removida = await Vaga.deleteOne({
+    _id: vaga._id,
+    arquivada: true,
+    __v: atual.__v
+  });
   if (!removida.deletedCount)
     return {
       tipo: 'arquivada',
-      mensagem: 'A vaga mudou durante a operação e foi mantida arquivada. Atualize a página.'
+      mensagem:
+        'A vaga mudou durante a operação e foi mantida arquivada. Atualize a página.'
     };
   if (vaga.imagem?.caminho) await removerArquivoSeguro(vaga.imagem.caminho, 'vagas');
   return {

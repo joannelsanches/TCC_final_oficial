@@ -2,7 +2,9 @@
   const erroAditivo = String(termoExpandido || '') === String(termo._id) && formularioAtivo === 'aditivos';
   const valoresAditivo = erroAditivo ? valores : {};
   const errosAditivo = erroAditivo ? erros : {};
-  const seguroAditivo = termo.atualizacaoSeguroPendente?.apolice?.caminho ? termo.atualizacaoSeguroPendente.dados : termo.seguro;
+  const seguroAditivo = termo.atualizacaoSeguroPendente?.apolice?.caminho
+    ? termo.atualizacaoSeguroPendente.dados
+    : termo.seguro;
   const camposAditivo = [
     ['dataEfeito', 'Início dos efeitos', hojeInstitucional, 'date'],
     ['periodoFim', 'Novo fim do estágio', termo.periodo?.fim?.toISOString().slice(0, 10), 'date'],
@@ -36,7 +38,12 @@
     Informe as datas de efeito e assinatura do aditivo.
     Confira o PDF, as partes e as condições acadêmicas. O TCE original será preservado.
   </p>
-  <form method="post" enctype="multipart/form-data" action="/termos/<%= termo._id %>/aditivos" class="form-grid">
+  <form
+    method="post"
+    enctype="multipart/form-data"
+    action="/termos/<%= termo._id %>/aditivos"
+    class="form-grid"
+  >
     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
     <% camposAditivo.forEach(([nome, rotulo, valor, tipo]) => { %>
       <label class="field">
@@ -45,11 +52,22 @@
           name="<%= nome %>"
           type="<%= tipo %>"
           value="<%= valoresAditivo[nome] ?? valor ?? '' %>"
-          <% if (tipo === 'number') { %>min="0" step="0.01"<% } %>
-          <% if (nome === 'dataEfeito' && !modoGravacao) { %>min="<%= hojeInstitucional %>" max="<%= hojeInstitucional %>"<% } %>
+          <% if (tipo === 'number') { %>
+            min="0"
+            step="0.01"
+          <% } %>
+          <% if (nome === 'dataEfeito') { %>
+            min="<%= hojeInstitucional %>"
+            max="<%= hojeInstitucional %>"
+          <% } %>
           <%= nome === 'seguroVigenciaFim' ? 'readonly' : '' %>
           required
         />
+        <% if (nome === 'dataEfeito') { %>
+          <small class="help">
+            Registre o aditivo no dia do início dos efeitos, com assinaturas anteriores a essa data.
+          </small>
+        <% } %>
       </label>
     <% }) %>
     <label class="field full">
@@ -68,7 +86,10 @@
       Autorização excepcional, quando aplicável (PDF)
       <input name="autorizacao" type="file" accept="application/pdf" />
     </label>
-    <p class="field full help">Para mudar a cobertura, o responsável deve enviar uma proposta pelo formulário de seguro. O aditivo aplicará somente essa proposta, preservando o seguro anterior e a autoria do envio.</p>
+    <p class="field full help">
+      Para mudar a cobertura, o responsável deve enviar uma proposta pelo formulário de seguro.
+      O aditivo aplicará somente essa proposta, preservando o seguro anterior e a autoria do envio.
+    </p>
     <% partesAditivo.forEach(([chave, rotulo]) => { %>
       <fieldset class="field">
         <legend><%= rotulo %></legend>
@@ -99,6 +120,8 @@
         <span><%= rotulo %></span>
       </label>
     <% }) %>
-    <div class="field full"><button class="btn">Registrar aditivo</button></div>
+    <div class="field full">
+      <button class="btn">Registrar aditivo</button>
+    </div>
   </form>
 </details>

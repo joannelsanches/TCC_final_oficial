@@ -10,7 +10,12 @@ const router = express.Router();
 router.get('/vagas', VagaController.listar);
 router.get('/vagas/:id', VagaController.detalhes);
 router.get('/empresa/vagas', autenticado, autorizar('EMPRESA'), VagaController.minhas);
-router.get('/empresa/vagas/nova', autenticado, autorizar('EMPRESA'), VagaController.formulario);
+router.get(
+  '/empresa/vagas/nova',
+  autenticado,
+  autorizar('EMPRESA'),
+  VagaController.formulario
+);
 router.post(
   '/empresa/vagas/nova',
   autenticado,

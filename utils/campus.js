@@ -32,7 +32,11 @@ export async function garantirCampusBage({ session } = {}) {
   } catch (erro) {
     if (erro.code !== 11000) throw erro;
     const concorrente = await Campus.findById(campusBageId()).session(session || null);
-    if (concorrente?.nome === NOME_CAMPUS && concorrente.cidade === 'Bagé' && concorrente.ativo)
+    if (
+      concorrente?.nome === NOME_CAMPUS &&
+      concorrente.cidade === 'Bagé' &&
+      concorrente.ativo
+    )
       return concorrente;
     throw new Error(
       'Há um registro antigo com o nome institucional de Bagé. Execute npm run migrar:bage:simular -- --vinculos e confira a regularização antes de aplicá-la.'
